@@ -67,3 +67,7 @@ Example response for a request to send photos in chat
 - Include 45 calendar days of support starting on the later of turnover and written acceptance. Assist with implementation, operation, configuration and existing app, backend and database issues.
 - Correct in-scope defects reported in writing within that window at no extra charge, even if completed later. No continuous monitoring, new integrations or ongoing maintenance. Further maintenance requires a separate written agreement and quote.
 - Respect the agreed transfer of economic rights upon full payment, pre-existing tool licenses and third-party terms. Refer termination, ownership disputes and amendments to the agreement. Do not change commercial terms through code or documentation.
+
+## Approved clarification (2026-12-26, donation accounts)
+
+Developer confirmed approval for authorized staff to update the displayed GCash and Maya recipient names and mobile numbers after turnover. Keep transfers external and verification manual. In-app notifications only. Registration uses email for the code and retains the phone number for contact only.

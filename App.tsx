@@ -1,25 +1,27 @@
+import {
+  useFonts,
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  Inter_800ExtraBold,
+} from '@expo-google-fonts/inter';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
-
+import { RootNavigator } from './src/navigation/RootNavigator';
 export default function App() {
+  const [loaded, error] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    Inter_800ExtraBold,
+  });
+  if (!loaded && !error) return null;
   return (
-    <View style={styles.container}>
+    <SafeAreaProvider>
       <StatusBar style="dark" />
-      <View style={styles.mark} accessible={false}>
-        <View style={styles.leaf} />
-        <View style={[styles.leaf, styles.right]} />
-      </View>
-      <Text accessibilityRole="header" style={styles.title}>NutriCare</Text>
-      <Text style={styles.caption}>Children’s health and donations</Text>
-    </View>
+      <RootNavigator />
+    </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F3F9F4', padding: 24 },
-  mark: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, marginBottom: 14 },
-  leaf: { width: 30, height: 34, backgroundColor: '#86BB63', borderTopRightRadius: 30, borderBottomLeftRadius: 30 },
-  right: { width: 38, height: 48, backgroundColor: '#097563', transform: [{ scaleX: -1 }] },
-  title: { fontSize: 38, fontWeight: '800', letterSpacing: -1, color: '#104B41' },
-  caption: { marginTop: 6, fontSize: 16, color: '#44685E', textAlign: 'center' },
-});

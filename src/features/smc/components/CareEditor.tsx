@@ -1,0 +1,108 @@
+import { useState } from 'react';
+import { Text } from 'react-native';
+import { Sheet } from '../../../components/Sheet';
+import { ui as s } from '../../../theme/ui';
+import { COLORS } from '../../../theme/tokens';
+import { useStaff } from '../StaffSession';
+import { isDate, isoDate, type Child, type CareEntry } from '../model';
+import { Action, Input, Choices } from './Controls';
+
+export function CareEditor({
+  child,
+  kind,
+  close,
+}: {
+  child: Child;
+  kind: CareEntry['kind'];
+  close: () => void;
+}) {
+  const { setChildren } = useStaff();
+  const check = kind === 'Check-up';
+  const [draft, setDraft] = useState({
+    ...child,
+    last: check ? isoDate(new Date()) : child.last,
+  });
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+  function save() {
+    if (
+      check &&
+      (!isDate(draft.last) ||
+        !isDate(draft.next) ||
+        draft.next < draft.last ||
+        draft.last > isoDate(new Date()))
+    )
+      return setError(
+        'Enter a completed check-up date and a valid follow-up date in YYYY-MM-DD format.',
+      );
+    if (
+      ![draft.height, draft.weight].every(
+        (v) => /^\d{1,3}(\.\d{1,2})?$/.test(v) && Number(v) > 0,
+      )
+    )
+      return setError('Enter a positive height and weight.');
+    if (!note.trim()) return setError('Enter your observations.');
+    const entry = {
+      kind,
+      time: Date.now(),
+      note: note.trim(),
+      recordedFor: check ? draft.last : isoDate(new Date()),
+    };
+    const next = {
+      ...draft,
+      condition: check ? child.condition : entry.note,
+      entries: [entry, ...child.entries],
+    };
+    setChildren((old) => old.map((row) => (row.id === child.id ? next : row)));
+    close();
+  }
+  function field(
+    key: 'height' | 'weight' | 'medicine' | 'allergies' | 'last' | 'next',
+    label: string,
+  ) {
+    return (
+      <Input
+        label={label}
+        value={draft[key]}
+        onChangeText={(v) => setDraft({ ...draft, [key]: v })}
+        keyboardType={
+          key === 'height' || key === 'weight' ? 'decimal-pad' : 'default'
+        }
+      />
+    );
+  }
+  return (
+    <Sheet title={kind + ' · ' + child.id} close={close}>
+      <Choices
+        items={['At risk', 'Follow-up', 'Stable'] as const}
+        select={(status) => setDraft({ ...draft, status })}
+        value={draft.status}
+      />
+      {check && (
+        <>
+          {field('last', 'Check-up date (YYYY-MM-DD)')}
+          {field('next', 'Next check-up (YYYY-MM-DD)')}
+        </>
+      )}
+      {field('height', 'Height (cm)')}
+      {field('weight', 'Weight (kg)')}
+      {field('allergies', 'Known allergies')}
+      {field('medicine', 'Regular medicine and schedule')}
+      <Input
+        label={check ? 'Check-up findings' : 'Daily condition'}
+        multiline
+        value={note}
+        onChangeText={setNote}
+      />
+      <Text style={s.small}>
+        Use anonymous training records only. Entries clear at logout.
+      </Text>
+      {!!error && (
+        <Text accessibilityRole="alert" style={{ color: COLORS.danger }}>
+          {error}
+        </Text>
+      )}
+      <Action label="Save record" onPress={save} />
+    </Sheet>
+  );
+}

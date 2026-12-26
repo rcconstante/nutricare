@@ -1,0 +1,126 @@
+import { useState } from 'react';
+import { ScrollView, Text, View, Pressable } from 'react-native';
+import { LockClosedIcon } from 'react-native-heroicons/outline';
+import { ui as s } from '../../../theme/ui';
+import { COLORS as c } from '../../../theme/tokens';
+import { useStaff } from '../StaffSession';
+import { Action } from '../components/Controls';
+import { CareEditor } from '../components/CareEditor';
+import type { CareEntry } from '../model';
+function Detail({ label, value }: { label: string; value: string }) {
+  return (
+    <View
+      style={[
+        s.tint,
+        { flexGrow: 1, flexShrink: 1, gap: 5, backgroundColor: '#F2F5FA' },
+      ]}
+    >
+      <Text style={s.small}>{label}</Text>
+      <Text style={[s.heading, { fontSize: 14 }]}>
+        {value || 'Not recorded'}
+      </Text>
+    </View>
+  );
+}
+export function HealthScreen() {
+  const { children, selected, select } = useStaff();
+  const child = children.find((x) => x.id === selected) ?? children[0];
+  const [kind, edit] = useState<CareEntry['kind']>();
+  return (
+    <ScrollView style={s.page} contentContainerStyle={s.content}>
+      <View style={s.row}>
+        <View style={{ flex: 1, gap: 6 }}>
+          <Text style={s.accent}>AUTHORIZED PERSONNEL ONLY</Text>
+          <Text style={s.title}>Health records</Text>
+        </View>
+        <LockClosedIcon size={22} color={c.primary} />
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={s.row}
+      >
+        {children.map((x) => (
+          <Pressable
+            key={x.id}
+            onPress={() => select(x.id)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: x.id === selected }}
+            style={[
+              s.row,
+              s.tint,
+              {
+                borderRadius: 25,
+                backgroundColor: x.id === selected ? c.primary : '#EEF4FF',
+              },
+            ]}
+          >
+            <Text style={[s.accent, x.id === selected && { color: 'white' }]}>
+              {x.initials} · {x.id}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+      <View style={s.card}>
+        <View style={s.row}>
+          <View style={{ flex: 1, gap: 5 }}>
+            <Text style={s.heading}>Child {child.id}</Text>
+            <Text style={s.small}>
+              {child.age} years ·{' '}
+              {child.entries.length
+                ? 'Updated ' +
+                  new Date(child.entries[0].time).toLocaleString('en-PH')
+                : 'Last check-up ' + child.last}
+            </Text>
+          </View>
+          <Text
+            style={[
+              s.small,
+              {
+                color: '#895400',
+                backgroundColor: '#FFF2CA',
+                padding: 7,
+                borderRadius: 10,
+              },
+            ]}
+          >
+            {child.status}
+          </Text>
+        </View>
+        <View style={[s.row, { flexWrap: 'wrap', alignItems: 'stretch' }]}>
+          <Detail label="Height" value={child.height + ' cm'} />
+          <Detail label="Weight" value={child.weight + ' kg'} />
+        </View>
+        <Detail label="Known allergies" value={child.allergies} />
+        <Detail label="Daily condition" value={child.condition} />
+        <Detail label="Regular medicine & schedule" value={child.medicine} />
+        <View style={[s.row, { flexWrap: 'wrap' }]}>
+          <Detail label="Last check-up" value={child.last} />
+          <Detail label="Next check-up" value={child.next} />
+        </View>
+        <View style={[s.row, { flexWrap: 'wrap' }]}>
+          <Action
+            secondary
+            label="+ Daily record"
+            onPress={() => edit('Daily record')}
+          />
+          <Action label="Check-up" onPress={() => edit('Check-up')} />
+        </View>
+      </View>
+      {child.entries.map((entry) => (
+        <View key={entry.time} style={s.card}>
+          <Text style={s.heading}>
+            {entry.kind} - {entry.recordedFor}
+          </Text>
+          <Text style={s.small}>
+            {new Date(entry.time).toLocaleString('en-PH')}
+          </Text>
+          <Text style={s.body}>{entry.note}</Text>
+        </View>
+      ))}
+      {kind && (
+        <CareEditor child={child} kind={kind} close={() => edit(undefined)} />
+      )}
+    </ScrollView>
+  );
+}
