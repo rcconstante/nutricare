@@ -51,54 +51,8 @@ export const documents = {
       'We will update this notice when the purposes, recipients, storage or operation of the service change. Review the date above and the current notice before submitting information.',
     ],
   ],
-  'Terms and Conditions': [
-    [
-      'Agreement and scope',
-      'These terms govern your use of NutriCare for Rev. Fr. Vincenzo Ida Children’s Home Inc. (the Home). Read them and the Privacy Policy before continuing. If you do not agree, do not complete registration. Contact ' +
-        contact +
-        ' with questions.',
-    ],
-    [
-      'Accounts and access',
-      'Use the app only for a role you are entitled to use. Do not impersonate anyone, share credentials or try to access another person’s records. Keep your device secure and sign out after use. Verifying an email address does not grant staff access. Staff accounts require separate authorization.',
-    ],
-    [
-      'Safeguarding children',
-      'Protect children’s identities, dignity and safety. Do not disclose names, locations, photos or medical details in requests, messages, receipts or profile fields. Do not use NutriCare to contact a child directly or arrange private meetings. Use only fictional information in the local care workspace.',
-    ],
-    [
-      'Requests and pledges',
-      'A request describes a need and may change. Before delivering supplies, confirm availability, suitability and delivery arrangements directly with the Home. Recording a pledge does not reserve supplies, create an official receipt or guarantee acceptance. Never use a donation to seek special access to a child.',
-    ],
-    [
-      'Money and proof of payment',
-      'NutriCare does not collect money, process transfers or hold bank or wallet credentials. The QR code identifies a pledge only. A screenshot is supporting documentation, not confirmation of payment. Staff must independently match any real transfer to the receiving account. Altered or misleading proof is prohibited. Confirm payment instructions through a trusted channel before sending funds.',
-    ],
-    [
-      'Messages and permitted conduct',
-      'Use messages only for legitimate coordination. Do not harass, solicit unrelated payments, distribute harmful content or request access codes. Message delivery requires a connection. Local previews do not send messages to other devices. Contact the Home directly for time-sensitive matters. Do not rely on this app for emergency assistance.',
-    ],
-    [
-      'Staff responsibilities',
-      'Authorized staff must keep care records separate from public requests, review entries for accuracy and limit access to those who need it. The dashboard reflects recorded observations. It does not diagnose illness, prescribe treatment or replace professional judgment.',
-    ],
-    [
-      'Availability and records',
-      'Connected records may be unavailable during service interruptions. Local preview data is temporary. Keep independent documentation of actual donations and contact the Home about any discrepancy.',
-    ],
-    [
-      'Content and third parties',
-      'Use the app and its materials for their intended purpose. Only choose images you are entitled to use. Payment names and logos belong to their respective owners. Their display does not imply endorsement. External websites and financial services have separate terms.',
-    ],
-    [
-      'Concerns, updates and governing law',
-      'Report suspected misuse or incorrect information to ' +
-        contact +
-        '. Do not include sensitive records in email. Philippine law governs these terms. Nothing here limits rights or remedies that cannot lawfully be excluded. Material changes will be reflected in the terms and revision date.',
-    ],
-  ],
 } as const;
-export type Policy = keyof typeof documents;
+export type Policy = keyof typeof documents | 'Terms and Conditions';
 export const privacyLinks = [
   ['Data subject rights', 'https://privacy.gov.ph/data-subject-rights/'],
   ['File a privacy complaint', 'https://privacy.gov.ph/file-a-complaint-2/'],

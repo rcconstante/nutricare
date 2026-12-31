@@ -1,3 +1,4 @@
+import { TermsPopup } from './TermsPopup';
 import { useNavigation } from '@react-navigation/native';
 import type {
   NativeStackNavigationProp,
@@ -21,7 +22,10 @@ export function usePolicyLink() {
 }
 export function LegalScreen({
   route,
+  navigation,
 }: NativeStackScreenProps<Routes, 'Legal'>) {
+  if (route.params.policy === 'Terms and Conditions')
+    return <TermsPopup close={navigation.goBack} />;
   return (
     <ScrollView
       contentContainerStyle={{
@@ -63,25 +67,24 @@ export function LegalScreen({
       >
         {contact}
       </Text>
-      {route.params.policy === 'Privacy Policy' &&
-        privacyLinks.map(([name, url]) => (
-          <Text
-            key={url}
-            accessibilityRole="link"
-            style={{
-              ...font('semiBold'),
-              color: COLORS.primary,
-              textDecorationLine: 'underline',
-            }}
-            onPress={() =>
-              Linking.openURL(url).catch(() =>
-                Alert.alert('Unable to open link', url),
-              )
-            }
-          >
-            {name}
-          </Text>
-        ))}
+      {privacyLinks.map(([name, url]) => (
+        <Text
+          key={url}
+          accessibilityRole="link"
+          style={{
+            ...font('semiBold'),
+            color: COLORS.primary,
+            textDecorationLine: 'underline',
+          }}
+          onPress={() =>
+            Linking.openURL(url).catch(() =>
+              Alert.alert('Unable to open link', url),
+            )
+          }
+        >
+          {name}
+        </Text>
+      ))}
     </ScrollView>
   );
 }

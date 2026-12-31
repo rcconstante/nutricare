@@ -1,6 +1,29 @@
 # NutriCare review for January 2027
 
-Reviewed December 31, 2026 against [RULES.md](RULES.md). The local development preview uses fictional accounts and data. Hosted acceptance is pending. Neither a live Supabase project nor real personal information was used.
+Reviewed the December 22 agreement and the approved clarifications in [RULES.md](RULES.md) on January 1. This is a feature and evidence review. Client acceptance, legal compliance and production readiness require separate confirmation. Keep the private agreement outside Git.
+
+## Section 2 scope and Section 6 acceptance
+
+| Workflow | Where implemented | Evidence still required |
+| --- | --- | --- |
+| Staff dashboard, child profiles, health history, medication schedules and check-ups | SMC Overview and Health, staff session, care database functions | Enter and retrieve a fictional child record and history on both platforms. |
+| Supply requests, donor management, contribution tracking, announcements and in-app alerts | Staff Requests, History, Overview management sheets and alerts | Confirm changes reach a second device and appear only to the correct role. |
+| Donor registration and access, requests, donations and status | Verification, donor requests and history, private proof uploads | Verify real email delivery, image permissions and both donation paths with sample evidence. |
+| Manual verification | Staff review and donor history, server-side review checks | Check a fictional payment end to end with two accounts. No payment processing or guest gifts. |
+| Staff and donor messaging | Role inboxes, threads, text history, unread notices | Check both directions, history and notification taps after relaunch. |
+| Access boundaries | Database grants, staff checks, scoping by donor ID and private image policies | Test isolated accounts on the hosted project, including denied downloads and staff revocation. |
+| Android and iOS, design | Shared Expo screens and interactive wireframe | iOS device build and test, both roles on both platforms, client review against approved designs. |
+
+## Remaining delivery obligations
+
+- The hosted Auth health check returned HTTP 200. An anonymous workspace read was refused with HTTP 401 and PostgreSQL code 42501. This checks one access boundary. The connected checks in [SUPABASE.md](SUPABASE.md) remain open.
+- Sections 6 through 8 require client review, corrections, the functionality and database demonstration, source and technical documentation, secure administrative transfer and written acceptance. Include the web Terms source and control of its hosting in handover.
+- Confirm production permissions, operator details, lawful basis, backups, storage handling and incident response before live data. Use only fictional data for testing.
+- Track written changes, payments, acceptance, turnover and support privately. The agreed 45-day support period begins on the later of turnover and written acceptance.
+
+## Android 1.0.3 release check
+
+On the Android 14 test emulator the signed update installed over 1.0.2 and launched. Opening Terms from login fetched the published document, scrolling exposed the final support address and closing returned to login. All ten sections matched the hosted source. The popup retry and failure case passed in the capture harness. The iOS JavaScript bundle exported successfully. These checks do not establish authenticated acceptance for either role.
 
 ## What the second pass verified
 
@@ -21,6 +44,6 @@ Reviewed December 31, 2026 against [RULES.md](RULES.md). The local development p
 
 ## Evidence and limits
 
-All 27 automated tests passed. Android and iOS Expo exports succeeded with blank configuration and with fictional connected-mode settings. These exports check bundling only. TypeScript, Expo lint, dependency compatibility, npm audit and Git whitespace checks passed. The [database tests](tests/database.test.mjs) use embedded PostgreSQL with simulated authentication and storage metadata. The [mobile harness](tests/mobile-harness.mjs) uses the real React data store and Supabase JavaScript client with a simulated transport. These are logic and integration tests. They do not drive native screens or send real emails.
+All 31 automated tests passed in the January review. Earlier Android and iOS Expo exports succeeded with blank configuration and with fictional connected-mode settings. These exports check bundling only. TypeScript, Expo lint, dependency compatibility, npm audit and Git whitespace checks passed. The [database tests](tests/database.test.mjs) use embedded PostgreSQL with simulated authentication and storage metadata. The [mobile harness](tests/mobile-harness.mjs) uses the real React data store and Supabase JavaScript client with a simulated transport. These are logic and integration tests. They do not drive native screens or send real emails.
 
 The mobile code and [initial migration](supabase/migrations/202612310001_nutricare.sql) must be used together. Do not apply this initial migration over a previously initialized database. The app refreshes foreground snapshots every six seconds, so changes can take time to appear. Test expected load, private file lifecycle, and the full [connected acceptance checklist](SUPABASE.md) before using real records.

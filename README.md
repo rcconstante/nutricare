@@ -36,3 +36,9 @@ Donor Home shows only the newest published announcement, with View all for older
 Overview opens Donors and Announcements. Create or edit profiles and medication schedules in Health. Before a wallet test, configure a sample recipient in the gear menu. Switch to a donor, check published updates, pledge supplies, attach a fictional receipt and send a message. Switch to staff to verify, flag or receive the submission and reply, then switch back to check History and notifications.
 
 The shared workflow helpers live in src/data/workflow.ts. The development preview and Supabase providers are selected by src/data/Data.tsx.
+
+## Web-managed Terms and Conditions
+
+From version 1.0.3, each Terms link opens a native popup. The app reads https://nutricare-playground.vercel.app/terms.json without account credentials. The same document is available at https://nutricare-playground.vercel.app/terms. The popup offers retry and a browser link on connection failure. Privacy Policy content remains local.
+
+Edit public/terms.json in the playground repository and deploy the website. Keep the URL and schema stable. The popup reloads on each open, while older apps retain their original bundled text. The current enrollment records an acceptance timestamp only. It does not track a document version or prompt existing users to accept a revision. Preserve dated versions in Git and review material changes with the operator before publication.

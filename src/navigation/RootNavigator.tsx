@@ -7,6 +7,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import {
   createNativeStackNavigator,
   type NativeStackScreenProps,
+  type NativeStackNavigationOptions,
 } from '@react-navigation/native-stack';
 import { LoginScreen } from '../screens/LoginScreen';
 import { CreateAccountScreen } from '../screens/CreateAccountScreen';
@@ -32,6 +33,20 @@ export type Routes = {
 };
 const Stack = createNativeStackNavigator<Routes>();
 type Props<T extends keyof Routes> = NativeStackScreenProps<Routes, T>;
+function legalOptions({ route }: Props<'Legal'>): NativeStackNavigationOptions {
+  if (route.params.policy === 'Terms and Conditions')
+    return {
+      headerShown: false,
+      presentation: 'transparentModal',
+      animation: 'fade',
+    };
+  return {
+    headerShown: true,
+    title: route.params.policy,
+    headerBackButtonDisplayMode: 'minimal',
+    headerShadowVisible: false,
+  };
+}
 function Welcome({ navigation }: Props<'Welcome'>) {
   return (
     <WelcomeScreen
@@ -147,10 +162,7 @@ function Navigation() {
           <Stack.Screen
             name="Legal"
             component={LegalScreen}
-            options={({ route }) => ({
-              headerShown: true,
-              title: route.params.policy,
-            })}
+            options={legalOptions}
           />
         </Stack.Navigator>
       </NavigationContainer>
@@ -165,12 +177,7 @@ function Navigation() {
         <Stack.Screen
           name="Legal"
           component={LegalScreen}
-          options={({ route }) => ({
-            headerShown: true,
-            title: route.params.policy,
-            headerBackButtonDisplayMode: 'minimal',
-            headerShadowVisible: false,
-          })}
+          options={legalOptions}
         />
         <Stack.Screen
           name="Verify"
