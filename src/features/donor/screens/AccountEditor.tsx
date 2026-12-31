@@ -1,13 +1,9 @@
+import { useData } from '../../../data/Data';
+import { useDonor } from '../DonorSession';
+import { mobileNumber } from '../../auth/registration';
 import { PasswordField } from '../../../components/PasswordField';
 import { useState } from 'react';
-import {
-  Alert,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { KeyboardAwareScrollView } from '../../../components/common/KeyboardAwareScrollView';
 import { isValidEmail, isStrongPassword } from '../../../components/validation';
@@ -23,6 +19,8 @@ export function AccountEditor({
   mode: EditMode;
   save: (next: Profile) => void;
 }) {
+  const data = useData();
+  const { id } = useDonor();
   const height = useHeaderHeight();
   const [name, setName] = useState(profile.fullName);
   const [phone, setPhone] = useState(profile.phone);
@@ -31,24 +29,23 @@ export function AccountEditor({
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
   const passwordMode = mode === 'Change password';
-  function submit() {
+  async function submit() {
     if (mode === 'Edit profile') {
-      if (!name.trim()) return setError('Enter your full name.');
-      if (
-        phone.trim() &&
-        (!/^\+?[0-9 ()-]+$/.test(phone.trim()) ||
-          !/^\d{7,15}$/.test(phone.replace(/\D/g, '')))
-      )
+      if (!name.trim() || name.trim().length > 120)
+        return setError('Enter your full name, up to 120 characters.');
+      if (phone.trim() && !mobileNumber(phone))
         return setError('Check your contact number or leave it blank.');
       save({
         ...profile,
         fullName: name.trim().replace(/\s+/g, ' '),
-        phone: phone.trim(),
+        phone: mobileNumber(phone) ?? '',
       });
     } else if (mode === 'Change email') {
       if (!isValidEmail(email)) return setError('Enter a valid email address.');
       if (email.trim().toLowerCase() === profile.email.toLowerCase())
         return setError('Enter a different email address.');
+      if (!data.cloud && data.taken(email))
+        return setError('Email already in use.');
       save({ ...profile, email: email.trim() });
     } else {
       if (!isStrongPassword(password))
@@ -59,10 +56,10 @@ export function AccountEditor({
       setPassword('');
       setConfirm('');
       setError('');
-      Alert.alert(
-        'Password format accepted',
-        'Your password meets the requirements. Account updates are currently unavailable.',
-      );
+      if (data.cloud) {
+        if (!(await data.changePassword(id, password))) return;
+      } else data.changePassword(id, password);
+      save(profile);
     }
   }
   function field(
@@ -108,7 +105,9 @@ export function AccountEditor({
       <Text style={s.description}>
         {passwordMode
           ? 'Use at least 8 characters, including letters and numbers.'
-          : 'Changes apply to this session only.'}
+          : data.cloud
+            ? 'Save changes to your donor account.'
+            : 'Changes apply to this session only.'}
       </Text>
       {mode === 'Edit profile' ? (
         <>
@@ -151,7 +150,7 @@ export function AccountEditor({
         onPress={submit}
       >
         <Text style={s.action}>
-          {passwordMode ? 'Check password' : 'Save changes'}
+          {passwordMode ? 'Change password' : 'Save changes'}
         </Text>
       </Pressable>
     </KeyboardAwareScrollView>

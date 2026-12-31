@@ -38,14 +38,14 @@ export function Proof({
       if (
         !file?.uri ||
         file.type === 'video' ||
-        (file.fileSize ?? 0) > 10 * 1024 * 1024
+        (file.fileSize ?? 0) > 5 * 1024 * 1024
       )
         throw Error();
       change(file.uri);
     } catch {
       Alert.alert(
         'Unable to attach screenshot',
-        'Choose an image up to 10 MB and check your photo permissions.',
+        'Choose an image up to 5 MB and check your photo permissions.',
       );
     } finally {
       setBusy(false);
@@ -94,7 +94,7 @@ export function Proof({
           </View>
           <Text style={s.small}>
             Use a redacted receipt. Hide account numbers, balances and unrelated
-            transactions. The image stays on this device.
+            transactions. Authorized staff can review submitted proof.
           </Text>
         </>
       )}

@@ -5,13 +5,12 @@ import type { Routes } from '../DonorNavigator';
 import { useDonor } from '../DonorSession';
 export function MessagesScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<Routes>>();
-  const { threads, markRead } = useDonor();
+  const { threads } = useDonor();
   return (
     <Inbox
       subtitle="Conversations with the Children’s Home"
       threads={threads}
       open={(id) => {
-        markRead(id);
         navigation.navigate('Chat', { id });
       }}
     />

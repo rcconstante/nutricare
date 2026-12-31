@@ -7,7 +7,7 @@ import {
 } from 'react-native-heroicons/outline';
 import { COLORS } from '../../../theme/tokens';
 import { useDonor } from '../DonorSession';
-import { pesos, requests } from '../model';
+import { pesos } from '../model';
 import { ui as s } from '../../../theme/ui';
 export function HistoryScreen() {
   const { gifts, updateProof } = useDonor();
@@ -24,7 +24,7 @@ export function HistoryScreen() {
         </View>
       ) : null}
       {gifts.map((gift) => {
-        const item = requests.find((r) => r.id === gift.requestId);
+        const item = gift;
         const Icon = gift.kind === 'money' ? BanknotesIcon : CubeIcon;
         return (
           <View key={gift.id} style={s.card}>
@@ -33,11 +33,11 @@ export function HistoryScreen() {
                 <Icon color={COLORS.primary} size={23} />
               </View>
               <View style={{ flex: 1, gap: 4 }}>
-                <Text style={s.heading}>{item?.name}</Text>
+                <Text style={s.heading}>{gift.item}</Text>
                 <Text style={s.accent}>
                   {gift.kind === 'money'
                     ? pesos(gift.centavos) + ' · ' + gift.method
-                    : gift.quantity + ' ' + item?.unit}
+                    : gift.quantity + ' ' + item.unit}
                 </Text>
               </View>
             </View>
@@ -46,19 +46,32 @@ export function HistoryScreen() {
                 Reference - {gift.id}
               </Text>
             )}
-            {gift.kind === 'money' && (
-              <Proof
-                uri={gift.proofUri}
-                change={(uri) => updateProof(gift.id, uri)}
-              />
+            {gift.proofUnavailable && (
+              <Text style={s.body}>
+                Your receipt is attached but temporarily unavailable.
+              </Text>
             )}
+            {gift.kind === 'money' &&
+              !gift.proofUnavailable &&
+              (gift.state !== 'Verified' || gift.proofUri) && (
+                <Proof
+                  uri={gift.proofUri}
+                  change={
+                    gift.state === 'Verified'
+                      ? undefined
+                      : (uri) => updateProof(gift.id, uri)
+                  }
+                />
+              )}
             <Text style={s.small}>
               {new Date(gift.createdAt).toLocaleString('en-PH')}
             </Text>
             <Text style={[s.divider, s.body]}>
-              {gift.kind === 'money'
-                ? 'Pending manual verification'
-                : 'Awaiting staff confirmation'}
+              {gift.state !== 'Pending'
+                ? gift.state
+                : gift.kind === 'money'
+                  ? 'Pending manual verification'
+                  : 'Awaiting staff confirmation'}
             </Text>
           </View>
         );

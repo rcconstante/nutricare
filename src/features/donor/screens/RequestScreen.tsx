@@ -7,26 +7,27 @@ import {
 } from 'react-native-heroicons/outline';
 import { COLORS as c } from '../../../theme/tokens';
 import { useDonor } from '../DonorSession';
-import { requests, remaining, type Need } from '../model';
+import { remaining, type Need } from '../model';
 import { ui as s } from '../../../theme/ui';
 import { DonationSheet } from '../components/DonationSheet';
 
-const icons = {
-  formula: BeakerIcon,
-  medicine: PlusCircleIcon,
-  vitamins: CubeIcon,
+const icons: Record<string, typeof CubeIcon> = {
+  Milk: BeakerIcon,
+  Medicine: PlusCircleIcon,
+  Vitamins: CubeIcon,
 };
 export function RequestScreen() {
   const [need, setNeed] = useState<Need | null>(null);
-  const { gifts } = useDonor();
+  const { gifts, requests } = useDonor();
   return (
     <ScrollView style={s.page} contentContainerStyle={s.content}>
       <Text accessibilityRole="header" style={s.title}>
         Current requests
       </Text>
 
+      {!requests.length && <Text style={s.body}>No open requests.</Text>}
       {requests.map((item) => {
-        const Icon = icons[item.id],
+        const Icon = icons[item.category] ?? CubeIcon,
           left = remaining(item, gifts);
         return (
           <View key={item.id} style={s.card}>

@@ -1,3 +1,4 @@
+import { client, preview, write } from '../../data/cloud/client';
 import { useEffect, useState } from 'react';
 import storage from 'expo-sqlite/kv-store';
 import { mobileNumber } from '../auth/registration';
@@ -12,9 +13,38 @@ export function account(name: string, number: string): Account | null {
   if (!normalized || !name.trim() || name.trim().length > 80) return null;
   return { name: name.trim(), number: '0' + normalized.slice(3) };
 }
-export async function saveAccount(wallet: Wallet, value: Account | null) {
+export async function saveAccount(
+  wallet: Wallet,
+  value: Account | null,
+  previous: Account | null,
+) {
+  if (!preview) return write('wallet', wallet, value, previous);
   if (value) await storage.setItem(key(wallet), JSON.stringify(value));
   else await storage.removeItem(key(wallet));
+}
+
+export async function loadAccount(wallet: Wallet): Promise<Account | null> {
+  let raw: unknown;
+  if (!preview) {
+    const { data, error } = await client().rpc('nc_wallet', { wallet });
+    if (error) throw error;
+    raw = data;
+  } else {
+    const item = await storage.getItem(key(wallet));
+    raw = item === null ? null : JSON.parse(item);
+  }
+  if (raw === null) return null;
+  if (
+    typeof raw === 'object' &&
+    'name' in raw &&
+    'number' in raw &&
+    typeof raw.name === 'string' &&
+    typeof raw.number === 'string'
+  ) {
+    const value = account(raw.name, raw.number);
+    if (value) return value;
+  }
+  throw Error('Invalid wallet record');
 }
 
 export function useAccount(wallet: Wallet) {
@@ -22,16 +52,13 @@ export function useAccount(wallet: Wallet) {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let active = true;
-    async function load() {
-      const raw = await storage.getItem(key(wallet));
-      const result = raw === null ? null : JSON.parse(raw);
-      const parsed = result && account(result.name, result.number);
-      if (raw !== null && !parsed) throw Error('Invalid wallet record');
-      if (active) setValue(parsed);
-    }
-    load().catch(() => {
-      if (active) setFailed(true);
-    });
+    loadAccount(wallet)
+      .then((value) => {
+        if (active) setValue(value);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
     return () => {
       active = false;
     };

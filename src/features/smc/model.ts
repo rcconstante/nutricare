@@ -1,5 +1,15 @@
 export type CareStatus = 'At risk' | 'Follow-up' | 'Stable';
+export type Medication = {
+  name: string;
+  dose: string;
+  time: string;
+  instructions: string;
+};
 export type CareEntry = {
+  snapshot?: Pick<
+    Child,
+    'height' | 'weight' | 'allergies' | 'medicine' | 'next' | 'status'
+  >;
   recordedFor: string;
   time: number;
   kind: 'Daily record' | 'Check-up';
@@ -14,6 +24,7 @@ export type Child = {
   allergies: string;
   condition: string;
   medicine: string;
+  medications?: Medication[];
   last: string;
   next: string;
   status: CareStatus;
@@ -85,6 +96,7 @@ export function seedChildren(now: Date): Child[] {
   ];
 }
 export type Supply = {
+  reserved?: number;
   id: string;
   name: string;
   category: string;
@@ -95,6 +107,11 @@ export type Supply = {
   status: 'Open' | 'Partially fulfilled' | 'Closed';
 };
 export type Support = {
+  revision: number;
+  donorId: string;
+  proofUri?: string;
+  proofUnavailable?: boolean;
+  requestId: string;
   id: string;
   donor: string;
   item: string;
@@ -102,13 +119,40 @@ export type Support = {
   state: 'Verified' | 'Pending' | 'Received' | 'Needs review';
   money: boolean;
 };
-export function attention(children: Child[], supplies: Supply[]) {
+export function attention(
+  children: Child[],
+  supplies: Supply[],
+  now = new Date(),
+) {
   const risk = children.filter((x) => x.status === 'At risk');
-  const follow = children.filter((x) => x.status === 'Follow-up');
+  const follow = children.filter((x) =>
+    x.next ? x.next <= isoDate(now) : x.status === 'Follow-up',
+  );
   return {
     risk,
     follow,
-    total: risk.length + follow.length,
+    total: new Set([...risk, ...follow]).size,
     open: supplies.filter((x) => x.status !== 'Closed'),
   };
 }
+
+export function addEntry(child: Child, draft: Child, entry: CareEntry): Child {
+  const historical =
+    entry.kind === 'Check-up' && entry.recordedFor < child.last;
+  const { height, weight, allergies, medicine, next, status } = draft;
+  return {
+    ...(historical ? child : draft),
+    condition: entry.kind === 'Daily record' ? entry.note : child.condition,
+    entries: [
+      {
+        ...entry,
+        snapshot: { height, weight, allergies, medicine, next, status },
+      },
+      ...child.entries,
+    ],
+  };
+}
+export const validTime = (value: string) =>
+  /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+export const measurement = (v: string) =>
+  /^\d{1,3}(\.\d{1,2})?$/.test(v) && Number(v) > 0;

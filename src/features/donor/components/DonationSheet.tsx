@@ -1,3 +1,5 @@
+import { randomUUID } from 'expo-crypto';
+import { loadAccount, useAccount, type Account } from '../../wallets/accounts';
 import { Proof } from './Proof';
 import { PaymentMethods } from './PaymentMethods';
 import { DonationInput } from './DonationInput';
@@ -34,7 +36,12 @@ export function DonationSheet({
   need: Need;
   close: () => void;
 }) {
-  const { gifts, submit } = useDonor();
+  const { gifts, submit, requests } = useDonor();
+  const active = requests.find((r) => r.id === need.id);
+  const changed =
+    !active || active.name !== need.name || active.unit !== need.unit;
+  const [recipient, setRecipient] = useState<Account>();
+
   const [proof, setProof] = useState<string>();
   const [money, setMoney] = useState(false);
   const [input, setInput] = useState('');
@@ -42,20 +49,25 @@ export function DonationSheet({
     'amount',
   );
   const [method, setMethod] = useState<Method>('GCash');
+  const gcash = useAccount('GCash'),
+    maya = useAccount('Maya');
+  const wallet = method === 'GCash' ? gcash : method === 'Maya' ? maya : null;
+  const blocked = money && wallet && !wallet.value;
+  const [failure, fail] = useState('');
   const [reference] = useState(
-    () =>
-      'NC-' +
-      Math.random().toString(36).slice(2, 10).toUpperCase().padEnd(8, '0'),
+    () => 'NC-' + randomUUID().replaceAll('-', '').slice(0, 16).toUpperCase(),
   );
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   function goBack() {
+    if (saving) return;
     if (step === 'reference') setStep('review');
     else if (step === 'review') setStep('amount');
     else close();
   }
   const insets = useSafeAreaInsets();
   const lock = useRef(false);
-  const max = remaining(need, gifts);
+  const [saving, setSaving] = useState(false);
+  const max = active ? remaining(active, gifts) : 0;
   const value = parseValue(input, money, max);
   const titles = {
     amount: need.name,
@@ -69,26 +81,73 @@ export function DonationSheet({
     reference: 'Save pledge',
     done: 'Done',
   };
-  const disabled = !value && step !== 'done';
+  const disabled =
+    saving ||
+    (step !== 'done' &&
+      (changed || !value || (step !== 'amount' && !!blocked)));
   const error = money
     ? 'Enter a positive amount in whole pesos.'
     : 'Enter a whole number from 1 to ' + max + '.';
-  function advance(createdAt: number) {
+  async function advance(createdAt: number) {
     Keyboard.dismiss();
     scroll.current?.scrollTo({ y: 0, animated: false });
     if (step === 'done') return close();
-    if (!value) return;
+    if (disabled) return;
     if (step === 'amount') return setStep('review');
-    if (step === 'review' && money) return setStep('reference');
+    if (step === 'review' && money) {
+      if (method !== 'Bank transfer') {
+        setSaving(true);
+        try {
+          const current = await loadAccount(method);
+          if (!current) {
+            fail(
+              'Account unavailable. Please choose a different payment method.',
+            );
+            return;
+          }
+          if (
+            recipient &&
+            (recipient.name !== current.name ||
+              recipient.number !== current.number)
+          )
+            setProof(undefined);
+          setRecipient(current);
+        } catch {
+          fail('Could not check the receiving account. Please try again.');
+          return;
+        } finally {
+          setSaving(false);
+        }
+      }
+      fail('');
+      setStep('reference');
+      return;
+    }
     if (lock.current) return;
     lock.current = true;
+    setSaving(true);
 
     const base = { id: reference, createdAt, requestId: need.id };
-    submit(
+    const saved = await submit(
       money
-        ? { ...base, kind: 'money', centavos: value, method, proofUri: proof }
+        ? {
+            ...base,
+            kind: 'money',
+            centavos: value,
+            method,
+            proofUri: proof,
+            recipient: method === 'Bank transfer' ? undefined : recipient,
+          }
         : { ...base, kind: 'items', quantity: value },
     );
+    setSaving(false);
+    if (!saved) {
+      lock.current = false;
+      fail(
+        'Could not confirm this pledge. Check History and the latest request and recipient before retrying.',
+      );
+      return;
+    }
     setStep('done');
   }
   return (
@@ -104,6 +163,7 @@ export function DonationSheet({
       >
         <Pressable
           style={StyleSheet.absoluteFill}
+          disabled={saving}
           onPress={close}
           accessibilityLabel="Dismiss"
         />
@@ -143,6 +203,7 @@ export function DonationSheet({
                 accessibilityRole="button"
                 hitSlop={10}
                 accessibilityLabel="Close"
+                disabled={saving}
                 onPress={close}
               >
                 <XMarkIcon size={24} color={c.inkMuted} />
@@ -212,10 +273,26 @@ export function DonationSheet({
                   <PaymentMethods
                     method={method}
                     setMethod={(next) => {
-                      if (next !== method) setProof(undefined);
+                      if (saving) return;
+                      fail('');
+                      if (next !== method) {
+                        setProof(undefined);
+                        setRecipient(undefined);
+                      }
                       setMethod(next);
                     }}
                   />
+                )}
+                {blocked && (
+                  <Text style={s.body}>
+                    {wallet.failed
+                      ? 'Unable to load account.'
+                      : wallet.value === undefined
+                        ? 'Loading account...'
+                        : 'No ' +
+                          method +
+                          ' account listed. Choose another method or message staff.'}
+                  </Text>
                 )}
                 <View
                   style={[s.tint, s.row, { justifyContent: 'space-between' }]}
@@ -229,6 +306,7 @@ export function DonationSheet({
             ) : step === 'reference' ? (
               <>
                 <DonationReference
+                  recipient={method === 'Bank transfer' ? null : recipient}
                   reference={reference}
                   method={method}
                   centavos={value}
@@ -244,6 +322,17 @@ export function DonationSheet({
                 </Text>
               </View>
             )}
+            {changed && step !== 'done' && (
+              <Text style={{ color: c.danger }}>
+                This request changed or closed. Reopen it to review the latest
+                details.
+              </Text>
+            )}
+            {!!failure && (
+              <Text accessibilityRole="alert" style={{ color: c.danger }}>
+                {failure}
+              </Text>
+            )}
             <Pressable
               accessibilityRole="button"
               disabled={disabled}
@@ -255,7 +344,9 @@ export function DonationSheet({
               ]}
               onPress={() => advance(Date.now())}
             >
-              <Text style={s.white}>{actions[step]}</Text>
+              <Text style={s.white}>
+                {saving ? 'Saving...' : actions[step]}
+              </Text>
             </Pressable>
           </ScrollView>
         </View>

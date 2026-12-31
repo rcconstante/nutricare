@@ -1,5 +1,5 @@
 export const contact = 'nutricare@support.com';
-export const policyDate = '26 December 2026';
+export const policyDate = '31 December 2026';
 export const documents = {
   'Privacy Policy': [
     [
@@ -10,7 +10,7 @@ export const documents = {
     ],
     [
       'Account and identity information',
-      'The app uses the full name, email address and mobile number you enter to prepare your profile, distinguish your session and show your masked email address during registration. Passwords and one-time codes are checked locally. This version does not deliver codes or verify that you own the email address. Do not use an existing account password or a real security code.',
+      'The app uses the full name, email address and mobile number you enter to prepare your profile, distinguish your session and show your masked email address during registration. In connected mode, Supabase Auth verifies credentials and email codes. The local development preview accepts test codes without sending email. Use fictional data only in previews and demonstrations.',
     ],
     [
       'Donation records and payment proof',
@@ -18,15 +18,15 @@ export const documents = {
     ],
     [
       'Photos and optional information',
-      'The system image picker lets you choose a profile photo or donation screenshot. Only the image you select is used for that purpose. You may decline access and continue without attaching an image. You can replace or remove your avatar and replace or remove a receipt from History.',
+      'The system image picker lets you choose a profile photo or donation screenshot. Only the image you select is used for that purpose. You may decline access and continue without attaching an image. You can replace or remove your avatar and replace or remove a receipt from History before verification.',
     ],
     [
       'Messages, activity and notifications',
-      'Message text, times, read status and activity such as changes to requests are used to organize conversations, display outstanding tasks and show in-app notifications. Notifications remain inside the app. This version does not transmit messages to another user or deliver external push notifications.',
+      'Message text, times, read status and activity such as changes to requests are used to organize conversations, display outstanding tasks and show in-app notifications. Notifications remain inside the app. In connected mode, messages are visible to the donor and authorized staff. In local preview, they last only for the app session. There are no external push notifications.',
     ],
     [
       'Children’s records',
-      'The staff area displays coded care records including age, measurements, allergies, daily observations, medicine schedules and check-up details. Health information is sensitive. Only verified and authorized care personnel may handle real records. This version uses fictional profiles and does not enforce server-side permissions. Never enter actual child information, photographs or medical records. Donor screens do not include staff health records.',
+      'The staff area displays coded care records including age, measurements, allergies, daily observations, medicine schedules and check-up details. Health information is sensitive. Only verified and authorized care personnel may handle real records. Use fictional profiles until the Home has authorized live processing and verified access controls. Donor screens do not include staff health records.',
     ],
     [
       'Purposes and choices',
@@ -34,11 +34,11 @@ export const documents = {
     ],
     [
       'Recipients and storage',
-      'Profile changes, pledges, screenshots, chats and care entries stay in the current device session. They are not sent to the Home, other donors, a wallet, a bank or a shared database. Opening a link or sending email uses a separate service. If you contact support, support personnel can see your email address and what you send, and may share information when legally required.',
+      'Connected accounts use Supabase for authentication, database records and private file storage. Authorized staff can review donor contact details, receipts, messages and care records. Donors see their own history, public requests, announcements and payment instructions. Recording a donation does not send money. The development preview keeps records locally. Opening a link or sending email uses a separate service. If you contact support, support personnel can see your email address and what you send, and may share information when legally required.',
     ],
     [
       'Retention and safeguards',
-      'Staff-configured GCash and Maya receiving names and numbers are visible to donors on this device and remain until staff replace or remove them or app data is cleared. Use fictional details only. Signing out clears the active workspace, including attached receipt references. A file in your photo library, device cache, backups or keyboard history may remain after logout. Protect your device and remove sensitive copies separately. Email you send to support is outside the app and is not erased by logging out. Ask support about retaining or deleting your correspondence.',
+      'Donors can view staff-configured GCash and Maya recipient details. Connected records and uploads persist after sign-out. Replacing or removing an image changes the displayed record and does not automatically erase old files or backups. Ask the Home about retention, access and deletion. Preview records reset when the app restarts except for locally saved wallet settings. A file in your photo library, device cache, backups or keyboard history may remain after logout. Protect your device and remove sensitive copies separately. Email you send to support is outside the app and is not erased by logging out. Ask support about retaining or deleting your correspondence.',
     ],
     [
       'Your rights',
@@ -60,7 +60,7 @@ export const documents = {
     ],
     [
       'Accounts and access',
-      'Use the app only for a role you are entitled to use. Do not impersonate anyone, share credentials or try to access another person’s records. Keep your device secure and sign out after use. The local code step is for testing the registration process and does not verify identity or grant permission to handle sensitive information.',
+      'Use the app only for a role you are entitled to use. Do not impersonate anyone, share credentials or try to access another person’s records. Keep your device secure and sign out after use. Verifying an email address does not grant staff access. Staff accounts require separate authorization.',
     ],
     [
       'Safeguarding children',
@@ -76,7 +76,7 @@ export const documents = {
     ],
     [
       'Messages and permitted conduct',
-      'Use messages only for legitimate coordination. Do not harass, solicit unrelated payments, distribute harmful content or request access codes. Local messages are not delivered to other devices. Contact the Home directly for time-sensitive matters. Do not rely on this app for emergency assistance.',
+      'Use messages only for legitimate coordination. Do not harass, solicit unrelated payments, distribute harmful content or request access codes. Message delivery requires a connection. Local previews do not send messages to other devices. Contact the Home directly for time-sensitive matters. Do not rely on this app for emergency assistance.',
     ],
     [
       'Staff responsibilities',
@@ -84,7 +84,7 @@ export const documents = {
     ],
     [
       'Availability and records',
-      'This version keeps changes in the current session. It is not a permanent medical, accounting or transaction record. Logging out or closing the app may discard changes. Keep independent documentation of actual donations and contact the Home about any discrepancy.',
+      'Connected records may be unavailable during service interruptions. Local preview data is temporary. Keep independent documentation of actual donations and contact the Home about any discrepancy.',
     ],
     [
       'Content and third parties',

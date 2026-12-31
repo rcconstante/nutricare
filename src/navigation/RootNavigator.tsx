@@ -1,3 +1,6 @@
+import { client } from '../data/cloud/client';
+import { Alert } from 'react-native';
+import { DataProvider, useData } from '../data/Data';
 import { VerificationScreen } from '../screens/VerificationScreen';
 import type { Registration } from '../features/auth/registration';
 import { NavigationContainer } from '@react-navigation/native';
@@ -18,9 +21,10 @@ export type Routes = {
   Welcome: undefined;
   Login: undefined;
   Register: undefined;
-  Verify: Registration;
+  Verify: Registration & { confirmed?: boolean };
   Workspace: {
     role: DemoRole;
+    id?: string;
     email: string;
     fullName?: string;
     phone?: string;
@@ -36,43 +40,122 @@ function Welcome({ navigation }: Props<'Welcome'>) {
     />
   );
 }
-// Frontend review only. Replace this route with a verified session before adding data.
 function Login({ navigation }: Props<'Login'>) {
+  const data = useData();
   return (
     <LoginScreen
       onBack={navigation.goBack}
       onSwitchToCreateAccount={() => navigation.replace('Register')}
-      onContinue={(role, email) =>
-        navigation.replace('Workspace', { role, email })
-      }
+      onContinue={async (role, email, password) => {
+        if (!data.cloud) {
+          navigation.replace('Workspace', {
+            role,
+            email,
+            id: data.find(email)?.id,
+          });
+          return;
+        }
+        const { error } = await client().auth.signInWithPassword({
+          email,
+          password,
+        });
+        if (error) throw error;
+        const account = await data.start();
+        if (!account)
+          navigation.replace('Verify', {
+            email,
+            fullName: '',
+            phone: '',
+            confirmed: true,
+          });
+      }}
     />
   );
 }
 function Register({ navigation }: Props<'Register'>) {
+  const data = useData();
   return (
     <CreateAccountScreen
       onBack={navigation.goBack}
       onSwitchToLogin={() => navigation.replace('Login')}
-      onContinue={(fullName, email, phone) =>
-        navigation.navigate('Verify', { fullName, email, phone })
-      }
+      onContinue={async (fullName, email, phone, password) => {
+        if (data.cloud) {
+          try {
+            const { data: result, error } = await client().auth.signUp({
+              email,
+              password,
+              options: { data: { fullName, phone } },
+            });
+            if (error) throw error;
+            if (result.session) {
+              data.logout();
+              Alert.alert(
+                'Email verification required',
+                'Enable email confirmations in Supabase before registering.',
+              );
+              return;
+            }
+          } catch {
+            Alert.alert(
+              'Registration unavailable',
+              'Check your details and connection, or try again later.',
+            );
+            return;
+          }
+        } else data.stage(password);
+        navigation.navigate('Verify', { fullName, email, phone });
+      }}
     />
   );
 }
 function Workspace({ navigation, route }: Props<'Workspace'>) {
+  const data = useData();
+  if (data.cloud) return null;
   const onLogout = () => navigation.replace('Login');
   return route.params.role === 'smc' ? (
     <SmcTabs onLogout={onLogout} />
   ) : (
-    <DonorNavigator
-      onLogout={onLogout}
-      email={route.params.email}
-      phone={route.params.phone}
-      fullName={route.params.fullName}
-    />
+    <DonorNavigator onLogout={onLogout} id={route.params.id!} />
   );
 }
 export function RootNavigator() {
+  return (
+    <DataProvider>
+      <Navigation />
+    </DataProvider>
+  );
+}
+function Navigation() {
+  const data = useData();
+  if (data.cloud && data.session) {
+    const account = data.session;
+    return (
+      <NavigationContainer key={account.id}>
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          <Stack.Screen
+            name="Workspace"
+            initialParams={{ id: account.id, role: account.role, email: '' }}
+          >
+            {() =>
+              account.role === 'smc' ? (
+                <SmcTabs onLogout={data.logout} />
+              ) : (
+                <DonorNavigator id={account.id} onLogout={data.logout} />
+              )
+            }
+          </Stack.Screen>
+          <Stack.Screen
+            name="Legal"
+            component={LegalScreen}
+            options={({ route }) => ({
+              headerShown: true,
+              title: route.params.policy,
+            })}
+          />
+        </Stack.Navigator>
+      </NavigationContainer>
+    );
+  }
   return (
     <NavigationContainer>
       <Stack.Navigator

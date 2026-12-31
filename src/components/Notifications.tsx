@@ -1,3 +1,4 @@
+import { useData } from '../data/Data';
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Pressable, View, Text } from 'react-native';
 import { BellIcon, ChevronRightIcon } from 'react-native-heroicons/outline';
@@ -10,9 +11,14 @@ export type Notice = {
   body: string;
   open: () => void;
 };
-export function useNoticeState() {
-  const [seen, setSeen] = useState<string[]>([]);
-  return { seen, setSeen };
+export function useNoticeState(id = 'staff') {
+  const data = useData();
+  const setSeen: Dispatch<SetStateAction<string[]>> = (action) =>
+    data.setSeen((old) => ({
+      ...old,
+      [id]: typeof action === 'function' ? action(old[id] ?? []) : action,
+    }));
+  return { seen: data.seen[id] ?? [], setSeen };
 }
 export function Notifications({
   items,

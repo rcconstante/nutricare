@@ -1,3 +1,4 @@
+import { useData } from '../data/Data';
 import { mobileNumber } from '../features/auth/registration';
 import { usePolicyLink } from './LegalScreen';
 import { useRef, useState } from 'react';
@@ -29,7 +30,12 @@ import { FieldError, ShakeableField } from '../components/common/FieldError';
 import { useFormFocus } from '../components/common/useFormFocus';
 
 type CreateAccountScreenProps = {
-  onContinue: (fullName: string, email: string, phone: string) => void;
+  onContinue: (
+    fullName: string,
+    email: string,
+    phone: string,
+    password: string,
+  ) => void;
   onBack: () => void;
   onSwitchToLogin: () => void;
 };
@@ -43,6 +49,7 @@ export function CreateAccountScreen({
   const insets = useSafeAreaInsets();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const data = useData();
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -51,14 +58,20 @@ export function CreateAccountScreen({
   const formOffsetYRef = useRef(0);
   type SignUpField = 'fullName' | 'email' | 'phone' | 'password';
   const signUpForm = useFormFocus<SignUpField>();
-  const handleSignUp = () => {
+  const [busy, setBusy] = useState(false);
+  const handleSignUp = async () => {
+    if (busy) return;
     const fieldErrors: Partial<Record<SignUpField, string>> = {};
     if (!fullName.trim()) {
       fieldErrors.fullName = 'Please enter your full name.';
+    } else if (fullName.trim().length > 120) {
+      fieldErrors.fullName = 'Use at most 120 characters.';
     }
     if (!email.trim() || !isValidEmail(email)) {
       fieldErrors.email = 'Please enter a valid email address.';
     }
+    if (!data.cloud && data.taken(email))
+      fieldErrors.email = 'Email already registered. Sign in instead.';
     if (!isStrongPassword(password)) {
       fieldErrors.password =
         'Use at least 8 characters with both letters and numbers.';
@@ -80,7 +93,12 @@ export function CreateAccountScreen({
 
     if (number) {
       setPassword('');
-      onContinue(fullName.trim(), email.trim(), number);
+      setBusy(true);
+      try {
+        await onContinue(fullName.trim(), email.trim(), number, password);
+      } finally {
+        setBusy(false);
+      }
     }
   };
 

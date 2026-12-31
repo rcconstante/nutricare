@@ -32,8 +32,8 @@ export function DonationSettings() {
       {visible && (
         <Sheet title="Donation accounts" close={close}>
           <Text style={s.body}>
-            Set the receiving account shown to donors on this device. Use sample
-            details only.
+            Set the receiving account shown to donors. Confirm the recipient
+            before saving.
           </Text>
           <Choices items={wallets} value={wallet} select={select} />
           <Editor key={wallet} wallet={wallet} close={close} />
@@ -77,11 +77,13 @@ function Editor({ wallet, close }: { wallet: Wallet; close: () => void }) {
           onPress: async () => {
             setSaving(true);
             try {
-              await saveAccount(wallet, next);
+              await saveAccount(wallet, next, value ?? null);
               close();
             } catch {
               setSaving(false);
-              setError('Could not update this account. Try again.');
+              setError(
+                'Could not save. Reopen settings to check the latest account before retrying.',
+              );
             }
           },
         },

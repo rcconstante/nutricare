@@ -1,3 +1,5 @@
+import { useData } from '../../../data/Data';
+import { pledged } from '../../../data/workflow';
 import { useState } from 'react';
 import { Text } from 'react-native';
 import { Sheet } from '../../../components/Sheet';
@@ -14,7 +16,8 @@ export function RequestEditor({
   item?: Supply;
   close: () => void;
 }) {
-  const { setSupplies } = useStaff();
+  const { rows } = useData();
+  const { setSupplies, supplies } = useStaff();
   const [category, setCategory] = useState(item?.category ?? 'Food');
   const [name, setName] = useState(item?.name ?? '');
   const [quantity, setQuantity] = useState(item ? String(item.quantity) : '');
@@ -24,9 +27,25 @@ export function RequestEditor({
     item?.status ?? 'Open',
   );
   const [error, setError] = useState('');
-  function save() {
+  async function save() {
+    if (
+      item &&
+      JSON.stringify(item) !==
+        JSON.stringify(supplies.find((r) => r.id === item.id))
+    )
+      return setError('This request changed. Reopen it before saving.');
     if (!name.trim() || !Number(quantity) || !unit.trim())
       return setError('Enter an item, a positive quantity and its unit.');
+    if (item && Number(quantity) < pledged(rows, item.id))
+      return setError('Quantity cannot be lower than items already pledged.');
+    if (
+      item &&
+      rows.some((r) => r.requestId === item.id) &&
+      (unit.trim() !== item.unit || name.trim() !== item.name)
+    )
+      return setError(
+        'This request has donations. Keep its name and unit or create a new request.',
+      );
     const now = new Date();
     const data: Supply = {
       id: item?.id ?? String(now.getTime()),
@@ -38,11 +57,14 @@ export function RequestEditor({
       posted: item?.posted ?? now.toLocaleString('en-PH'),
       description: description.trim(),
     };
-    setSupplies((old) =>
-      item
-        ? old.map((row) => (row.id === data.id ? data : row))
-        : [data, ...old],
-    );
+    if (
+      (await setSupplies((old) =>
+        item
+          ? old.map((row) => (row.id === data.id ? data : row))
+          : [data, ...old],
+      )) === false
+    )
+      return;
     close();
   }
   return (

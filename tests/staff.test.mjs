@@ -27,14 +27,14 @@ test('dashboard totals reflect care and request edits independently', () => {
   const requests = ['Open', 'Open', 'Partially fulfilled'].map((status) => ({
     status,
   }));
-  const data = attention(children, requests);
+  const data = attention(children, requests, new Date(2026, 11, 25));
   assert.deepEqual(
     [data.risk.length, data.follow.length, data.total, data.open.length],
     [1, 2, 3, 3],
   );
   children[0].status = 'Stable';
   requests[0].status = 'Closed';
-  const changed = attention(children, requests);
+  const changed = attention(children, requests, new Date(2026, 11, 25));
   assert.deepEqual([changed.total, changed.open.length], [2, 2]);
   assert.equal(children[0].next, '2027-01-01');
 });

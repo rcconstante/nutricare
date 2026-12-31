@@ -15,10 +15,11 @@ export function Inbox({
     <ScrollView style={s.page} contentContainerStyle={s.content}>
       <Text style={s.title}>Inbox</Text>
       <Text style={s.body}>{subtitle}</Text>
+      {!threads.length && <Text style={s.body}>No conversations yet.</Text>}
       <View style={[s.card, { paddingVertical: 0, gap: 0 }]}>
         {threads.map((thread, i) => {
           const last = thread.messages[thread.messages.length - 1];
-          const date = new Date(last.at);
+          const date = new Date(last?.at ?? 0);
           const today = date.toDateString() === new Date().toDateString();
           const tint =
             thread.id === 'sister'
@@ -55,12 +56,14 @@ export function Inbox({
                     {thread.name}
                   </Text>
                   <Text style={[s.small, { fontSize: 10 }]}>
-                    {today
-                      ? clock(last.at)
-                      : date.toLocaleDateString('en-PH', {
-                          day: 'numeric',
-                          month: 'short',
-                        })}
+                    {!last
+                      ? ''
+                      : today
+                        ? clock(last.at)
+                        : date.toLocaleDateString('en-PH', {
+                            day: 'numeric',
+                            month: 'short',
+                          })}
                   </Text>
                 </View>
                 <View style={s.row}>
@@ -72,8 +75,8 @@ export function Inbox({
                       thread.unread && { color: c.ink },
                     ]}
                   >
-                    {last.mine ? 'You: ' : ''}
-                    {last.body}
+                    {last?.mine ? 'You: ' : ''}
+                    {last?.body ?? 'Start a conversation'}
                   </Text>
                   {thread.unread && (
                     <View

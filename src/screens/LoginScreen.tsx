@@ -1,8 +1,9 @@
+import { Recovery } from '../features/auth/Recovery';
+import { useData } from '../data/Data';
 import { usePolicyLink } from './LegalScreen';
 import { useRef, useState } from 'react';
 import {
   Image,
-  Alert,
   Keyboard,
   Pressable,
   StyleSheet,
@@ -37,7 +38,11 @@ import {
 } from '../features/auth/demoAccounts';
 
 type LoginScreenProps = {
-  onContinue: (role: DemoRole, email: string) => void;
+  onContinue: (
+    role: DemoRole,
+    email: string,
+    password: string,
+  ) => Promise<void>;
   onBack: () => void;
   onSwitchToCreateAccount: () => void;
 };
@@ -47,9 +52,11 @@ export function LoginScreen({
   onBack,
   onSwitchToCreateAccount,
 }: LoginScreenProps) {
+  const [recover, reset] = useState(false);
   const openPolicy = usePolicyLink();
   const insets = useSafeAreaInsets();
-  const [email, setEmail] = useState('');
+  const data = useData();
+  const [email, setEmail] = useState(data.remember);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -57,15 +64,27 @@ export function LoginScreen({
   const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
   const formOffsetYRef = useRef(0);
   const loginForm = useFormFocus<'email' | 'password'>();
-  const selected = matchDemo(email, password);
+  const selected = data.cloud
+    ? undefined
+    : matchDemo(email, password)?.role === 'smc'
+      ? demoAccounts[0]
+      : data.matches(email, password)
+        ? demoAccounts[1]
+        : undefined;
   function autofill(account: (typeof demoAccounts)[number]) {
     Keyboard.dismiss();
     loginForm.clearAll();
     setShowPassword(false);
-    setEmail(account.email);
+    setEmail(
+      account.role === 'donor'
+        ? data.people.find((p) => p.id === 'MS')!.email
+        : account.email,
+    );
     setPassword(account.password);
   }
-  const handleLogin = () => {
+  const [busy, setBusy] = useState(false);
+  const handleLogin = async () => {
+    if (busy) return;
     const fieldErrors: Partial<Record<'email' | 'password', string>> = {};
     if (!email.trim()) {
       fieldErrors.email = 'Please enter your email address.';
@@ -76,14 +95,8 @@ export function LoginScreen({
       fieldErrors.password = 'Please enter your password.';
     }
 
-    if (
-      !selected &&
-      password &&
-      demoAccounts.some(
-        (account) => account.email === email.trim().toLowerCase(),
-      )
-    ) {
-      fieldErrors.password = 'Select your role to refill the password.';
+    if (!data.cloud && !selected && password) {
+      fieldErrors.password = 'Email or password is incorrect.';
     }
     if (
       loginForm.reportErrors(fieldErrors, ['email', 'password'], {
@@ -94,11 +107,40 @@ export function LoginScreen({
       return;
     }
 
-    onContinue(selected?.role ?? 'donor', email.trim());
+    data.setRemember(rememberMe ? email.trim() : '');
+    setBusy(true);
+    try {
+      await onContinue(selected?.role ?? 'donor', email.trim(), password);
+    } catch {
+      loginForm.reportErrors(
+        {
+          password:
+            'Unable to sign in. Check your credentials, verified email and connection.',
+        },
+        ['password'],
+        {
+          scrollTo: (y) => scrollRef.current?.scrollTo(y),
+          containerOffsetY: formOffsetYRef.current,
+        },
+      );
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <View style={styles.root}>
       <AuthBackdrop />
+      {recover && (
+        <Recovery
+          initial={email}
+          close={() => reset(false)}
+          done={(address) => {
+            setEmail(address);
+            setPassword('');
+            reset(false);
+          }}
+        />
+      )}
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <KeyboardAwareScrollView
           ref={scrollRef}
@@ -134,35 +176,39 @@ export function LoginScreen({
           <View style={styles.header}>
             <Text style={styles.title}>{'Sign in to your\nAccount'}</Text>
             <Text style={styles.subtitle}>
-              Select your role or enter your details.
+              {data.cloud
+                ? 'Enter your verified email and password.'
+                : 'Select your role or enter your details.'}
             </Text>
           </View>
 
-          <View style={styles.roles}>
-            {demoAccounts.map((account) => {
-              const active = selected?.role === account.role;
-              return (
-                <Pressable
-                  key={account.role}
-                  accessibilityRole="button"
-                  accessibilityLabel={'Autofill ' + account.label}
-                  accessibilityState={{ selected: active }}
-                  onPress={() => autofill(account)}
-                  style={({ pressed }) => [
-                    styles.role,
-                    active && styles.activeRole,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Text
-                    style={[styles.roleLabel, active && styles.activeLabel]}
+          {!data.cloud && (
+            <View style={styles.roles}>
+              {demoAccounts.map((account) => {
+                const active = selected?.role === account.role;
+                return (
+                  <Pressable
+                    key={account.role}
+                    accessibilityRole="button"
+                    accessibilityLabel={'Autofill ' + account.label}
+                    accessibilityState={{ selected: active }}
+                    onPress={() => autofill(account)}
+                    style={({ pressed }) => [
+                      styles.role,
+                      active && styles.activeRole,
+                      pressed && styles.pressed,
+                    ]}
                   >
-                    {account.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+                    <Text
+                      style={[styles.roleLabel, active && styles.activeLabel]}
+                    >
+                      {account.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
           <View
             style={styles.form}
             onLayout={(e) => {
@@ -275,12 +321,7 @@ export function LoginScreen({
 
               <Pressable
                 accessibilityRole="button"
-                onPress={() =>
-                  Alert.alert(
-                    'Reset password',
-                    'Password recovery is currently unavailable.',
-                  )
-                }
+                onPress={() => reset(true)}
                 hitSlop={8}
               >
                 <Text style={styles.forgotText}>Forgot Password ?</Text>
@@ -290,6 +331,7 @@ export function LoginScreen({
             <Pressable
               accessibilityRole="button"
 
+              disabled={busy}
               onPress={handleLogin}
               style={({ pressed }) => [
                 styles.primaryButton,

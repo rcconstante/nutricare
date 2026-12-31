@@ -4,7 +4,14 @@ import { Sheet } from '../../../components/Sheet';
 import { ui as s } from '../../../theme/ui';
 import { COLORS } from '../../../theme/tokens';
 import { useStaff } from '../StaffSession';
-import { isDate, isoDate, type Child, type CareEntry } from '../model';
+import {
+  measurement,
+  addEntry,
+  isDate,
+  isoDate,
+  type Child,
+  type CareEntry,
+} from '../model';
 import { Action, Input, Choices } from './Controls';
 
 export function CareEditor({
@@ -17,6 +24,7 @@ export function CareEditor({
   close: () => void;
 }) {
   const { setChildren } = useStaff();
+  const [original] = useState(() => JSON.stringify(child));
   const check = kind === 'Check-up';
   const [draft, setDraft] = useState({
     ...child,
@@ -24,7 +32,9 @@ export function CareEditor({
   });
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
-  function save() {
+  async function save() {
+    if (original !== JSON.stringify(child))
+      return setError('This record changed. Reopen it before saving.');
     if (
       check &&
       (!isDate(draft.last) ||
@@ -35,11 +45,7 @@ export function CareEditor({
       return setError(
         'Enter a completed check-up date and a valid follow-up date in YYYY-MM-DD format.',
       );
-    if (
-      ![draft.height, draft.weight].every(
-        (v) => /^\d{1,3}(\.\d{1,2})?$/.test(v) && Number(v) > 0,
-      )
-    )
+    if (![draft.height, draft.weight].every(measurement))
       return setError('Enter a positive height and weight.');
     if (!note.trim()) return setError('Enter your observations.');
     const entry = {
@@ -48,12 +54,13 @@ export function CareEditor({
       note: note.trim(),
       recordedFor: check ? draft.last : isoDate(new Date()),
     };
-    const next = {
-      ...draft,
-      condition: check ? child.condition : entry.note,
-      entries: [entry, ...child.entries],
-    };
-    setChildren((old) => old.map((row) => (row.id === child.id ? next : row)));
+    const next = addEntry(child, draft, entry);
+    if (
+      (await setChildren((old) =>
+        old.map((row) => (row.id === child.id ? next : row)),
+      )) === false
+    )
+      return;
     close();
   }
   function field(
@@ -87,7 +94,11 @@ export function CareEditor({
       {field('height', 'Height (cm)')}
       {field('weight', 'Weight (kg)')}
       {field('allergies', 'Known allergies')}
-      {field('medicine', 'Regular medicine and schedule')}
+      {check && draft.last < child.last && (
+        <Text style={s.accent}>
+          Historical visit only. Current details will stay unchanged.
+        </Text>
+      )}
       <Input
         label={check ? 'Check-up findings' : 'Daily condition'}
         multiline
@@ -95,7 +106,8 @@ export function CareEditor({
         onChangeText={setNote}
       />
       <Text style={s.small}>
-        Use anonymous training records only. Entries clear at logout.
+        Use anonymous training records only. Keep identifying details out of
+        notes.
       </Text>
       {!!error && (
         <Text accessibilityRole="alert" style={{ color: COLORS.danger }}>

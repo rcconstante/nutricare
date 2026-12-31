@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useIsFocused } from '@react-navigation/native';
+import { useEffect, useRef, useState } from 'react';
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -20,11 +21,23 @@ import { COLORS as c } from '../../theme/tokens';
 export function Conversation({
   thread,
   send,
+  markRead,
 }: {
+  markRead: (id: string) => void;
   thread?: import('../donor/model').Thread;
-  send: (id: string, text: string) => void;
+  send: (id: string, text: string) => void | Promise<boolean>;
 }) {
+  const [busy, setBusy] = useState(false);
   const [text, setText] = useState('');
+  const focused = useIsFocused();
+  const lastRead = useRef('');
+  useEffect(() => {
+    if (!focused || !thread?.unread) return;
+    const key = thread.id + ':' + thread.messages.at(-1)?.id;
+    if (lastRead.current === key) return;
+    lastRead.current = key;
+    markRead(thread.id);
+  }, [focused, thread, markRead]);
   const ref = useRef<FlatList<Message>>(null);
   const insets = useSafeAreaInsets(),
     height = useHeaderHeight();
@@ -136,10 +149,12 @@ export function Conversation({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Send message"
-          disabled={!text.trim()}
-          onPress={() => {
-            send(thread.id, text);
-            setText('');
+          disabled={busy || !text.trim()}
+          onPress={async () => {
+            setBusy(true);
+            if ((await send(thread.id, text)) !== false)
+              setText((old) => (old === text ? '' : old));
+            setBusy(false);
           }}
           style={({ pressed }) => [
             s.icon,

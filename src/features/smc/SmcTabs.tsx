@@ -59,11 +59,12 @@ const Stack = createNativeStackNavigator<StackRoutes>();
 function StaffChat({
   route,
 }: NativeStackScreenProps<StackRoutes, 'StaffChat'>) {
-  const { threads, send } = useStaff();
+  const { threads, send, read } = useStaff();
   return (
     <Conversation
       thread={threads.find((t) => t.id === route.params.id)}
       send={send}
+      markRead={read}
     />
   );
 }
@@ -84,7 +85,7 @@ function Tabs({ onLogout }: { onLogout: () => void }) {
               onPress={() =>
                 Alert.alert(
                   'Log out?',
-                  'Unsaved session data will be cleared.',
+                  'Sign out of the staff workspace on this device?',
                   [{ text: 'Cancel' }, { text: 'Log out', onPress: onLogout }],
                 )
               }

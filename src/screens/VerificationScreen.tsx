@@ -1,6 +1,15 @@
+import { client } from '../data/cloud/client';
+import { useData } from '../data/Data';
 import { useState } from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Text, Pressable, View, TextInput, Keyboard } from 'react-native';
+import {
+  Alert,
+  Text,
+  Pressable,
+  View,
+  TextInput,
+  Keyboard,
+} from 'react-native';
 import {
   CheckIcon,
   EnvelopeIcon,
@@ -16,14 +25,43 @@ export function VerificationScreen({
   route,
   navigation,
 }: NativeStackScreenProps<Routes, 'Verify'>) {
+  const data = useData();
   const { email } = route.params;
   const [code, setCode] = useState('');
   const [resent, setResent] = useState(false);
-  const [verified, setVerified] = useState(false);
+  const [verified, setVerified] = useState(!!route.params.confirmed);
+  const [busy, setBusy] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const policy = usePolicyLink();
   const valid = verified ? accepted : acceptsLocalCode(code);
-  function proceed() {
+  async function proceed() {
+    if (data.cloud) {
+      if (busy || !valid) return;
+      setBusy(true);
+      try {
+        if (!verified) {
+          const { error, data: result } = await client().auth.verifyOtp({
+            email,
+            token: code,
+            type: 'email',
+          });
+          if (error || !result.session) throw Error();
+          setCode('');
+          setVerified(true);
+        } else {
+          const { error } = await client().rpc('nc_enroll');
+          if (error || !(await data.start())) throw Error();
+        }
+      } catch {
+        Alert.alert(
+          verified ? 'Could not finish setup' : 'Invalid or expired code',
+          'Check your connection and try again.',
+        );
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (!valid) return;
     if (!verified) {
       Keyboard.dismiss();
@@ -31,11 +69,13 @@ export function VerificationScreen({
       setVerified(true);
       return;
     }
+    const id = data.register(route.params);
+    if (!id) return navigation.goBack();
     navigation.reset({
       index: 1,
       routes: [
         { name: 'Welcome' },
-        { name: 'Workspace', params: { ...route.params, role: 'donor' } },
+        { name: 'Workspace', params: { ...route.params, id, role: 'donor' } },
       ],
     });
   }
@@ -57,8 +97,9 @@ export function VerificationScreen({
             Children’s Home.
           </Text>
           <Text style={s.body}>
-            Account credentials and one-time codes are checked on this device.
-            Other donors cannot view your profile through the app.
+            {data.cloud
+              ? 'Supabase verifies your account. Authorized staff can review donor contacts, submissions and payment proof.'
+              : 'Use fictional details only in this local preview.'}
           </Text>
           <Text style={[s.body, s.tint]}>
             Children’s health information is confidential. Only authorized
@@ -135,13 +176,34 @@ export function VerificationScreen({
             ]}
           />
           <Text style={s.small} accessibilityLiveRegion="polite">
-            {resent ? 'Code entry reset. ' : ''}No email is sent in this
-            preview. Enter any six digits to continue. Do not use a real
-            security code.
+            {data.cloud
+              ? resent
+                ? 'Another code was requested.'
+                : 'Use the latest code sent to your email.'
+              : 'Local preview only. Enter any six digits.'}
           </Text>
           <Pressable
             accessibilityRole="button"
-            onPress={() => {
+            disabled={busy}
+            onPress={async () => {
+              if (data.cloud) {
+                setBusy(true);
+                try {
+                  const { error } = await client().auth.resend({
+                    type: 'signup',
+                    email,
+                  });
+                  if (error) throw error;
+                } catch {
+                  Alert.alert(
+                    'Could not resend',
+                    'Wait a minute and try again.',
+                  );
+                  return;
+                } finally {
+                  setBusy(false);
+                }
+              }
               setCode('');
               setResent(true);
             }}
@@ -152,7 +214,7 @@ export function VerificationScreen({
       )}
       <Pressable
         accessibilityRole="button"
-        disabled={!valid}
+        disabled={!valid || busy}
         style={[s.button, !valid && { opacity: 0.45 }]}
         onPress={proceed}
       >

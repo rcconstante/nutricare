@@ -1,3 +1,5 @@
+import { useData } from '../../../data/Data';
+import { Management } from '../components/Management';
 import { useEffect, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -18,6 +20,7 @@ import { useStaff } from '../StaffSession';
 import { SupportRow } from '../components/SupportRow';
 
 function Greeting() {
+  const data = useData();
   const [now, tick] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => tick(new Date()), 10000);
@@ -37,8 +40,8 @@ function Greeting() {
         · {clock(now.getTime())}
       </Text>
       <Text style={s.title}>
-        Good {hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}, Sr.
-        Angela
+        Good {hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'},{' '}
+        {data.cloud ? data.session?.name : 'Sr. Angela'}
       </Text>
       <Text style={s.body}>Here are today’s essential care updates.</Text>
     </View>
@@ -95,6 +98,7 @@ export function OverviewScreen() {
           ))}
         </View>
       </View>
+      <Management />
       <View style={styles.heading}>
         <Text style={s.heading}>Priority updates</Text>
         {notices.length > 3 && (
@@ -145,6 +149,7 @@ export function OverviewScreen() {
           <Text style={s.accent}>View all</Text>
         </Pressable>
       </View>
+      {!data.support.length && <Text style={s.body}>No donations yet.</Text>}
       {data.support.slice(0, 2).map((row) => (
         <SupportRow key={row.id} item={row} onPress={history} />
       ))}

@@ -1,3 +1,5 @@
+import { useData } from '../../../data/Data';
+import { pledged } from '../../../data/workflow';
 import { useState } from 'react';
 import { View, Text, Pressable, ScrollView } from 'react-native';
 import {
@@ -12,6 +14,7 @@ import { useStaff } from '../StaffSession';
 import { RequestEditor } from '../components/RequestEditor';
 import type { Supply } from '../model';
 export function RequestScreen() {
+  const { rows } = useData();
   const { supplies } = useStaff();
   const [editing, edit] = useState<Supply | 'new'>();
   return (
@@ -50,6 +53,9 @@ export function RequestScreen() {
                 </Text>
               </View>
             </View>
+            <Text style={s.small}>
+              {pledged(rows, item.id)} of {item.quantity} {item.unit} pledged
+            </Text>
             {!!item.description && (
               <Text style={s.body}>{item.description}</Text>
             )}

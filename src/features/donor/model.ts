@@ -30,12 +30,21 @@ export const requests = [
     partial: false,
   },
 ] as const;
-export type Need = (typeof requests)[number];
+export type Need = Omit<import('../smc/model').Supply, 'status'> & {
+  partial: boolean;
+  reserved?: number;
+};
 export const methods = ['GCash', 'Maya', 'Bank transfer'] as const;
 export type Method = (typeof methods)[number];
 export type Gift = { id: string; requestId: Need['id']; createdAt: number } & (
   | { kind: 'items'; quantity: number }
-  | { kind: 'money'; centavos: number; method: Method; proofUri?: string }
+  | {
+      kind: 'money';
+      centavos: number;
+      method: Method;
+      proofUri?: string;
+      recipient?: { name: string; number: string };
+    }
 );
 export type Message = { id: string; body: string; at: number; mine: boolean };
 export type Thread = {
@@ -46,40 +55,6 @@ export type Thread = {
   unread: boolean;
   messages: Message[];
 };
-export function seedThreads(now: number): Thread[] {
-  return [
-    [
-      'coordination',
-      'Donation Coordination Team',
-      'DC',
-      'Authorized staff',
-      'Thank you for supporting the formula request.',
-    ],
-    [
-      'sister',
-      'Sr. Angela Dela Cruz',
-      'SA',
-      'SMC Sister',
-      'Your item pledge has been recorded.',
-    ],
-    [
-      'receipts',
-      'Donation Receipts',
-      'DR',
-      'Support desk',
-      'Your donation acknowledgement is ready.',
-    ],
-  ].map(([id, name, initials, role, body], i) => ({
-    id,
-    name,
-    initials,
-    role,
-    unread: i === 0,
-    messages: [
-      { id: 'first', body, at: now - (i * 86400000 + 300000), mine: false },
-    ],
-  }));
-}
 const grouped = new Intl.NumberFormat('en-PH', {
   useGrouping: true,
   maximumFractionDigits: 0,
@@ -118,29 +93,11 @@ export const clock = (at: number) =>
 export function remaining(need: Need, gifts: Gift[]) {
   return (
     need.quantity -
+    (need.reserved ?? 0) -
     gifts.reduce(
       (sum, g) =>
         sum + (g.requestId === need.id && g.kind === 'items' ? g.quantity : 0),
       0,
     )
   );
-}
-export function appendMessage(
-  threads: Thread[],
-  id: string,
-  body: string,
-  at: number,
-) {
-  const thread = threads.find((t) => t.id === id);
-  if (!thread || !body.trim()) return threads;
-  const message = {
-    id: String(thread.messages.length),
-    at,
-    body: body.trim(),
-    mine: true,
-  };
-  return [
-    { ...thread, unread: false, messages: [...thread.messages, message] },
-    ...threads.filter((t) => t !== thread),
-  ];
 }

@@ -1,3 +1,4 @@
+import { announcementPreview } from './announcements';
 import { Notifications, useNoticeState } from '../../components/Notifications';
 import { useDonor } from './DonorSession';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -22,16 +23,20 @@ type Routes = {
 };
 const Tab = createBottomTabNavigator<Routes>();
 export function DonorTabs({
+  openPost,
+  allPosts,
   openProfile,
   fullName,
   photo,
 }: {
+  openPost: (id: string) => void;
+  allPosts: () => void;
   openProfile: () => void;
   fullName: string;
   photo?: string;
 }) {
-  const { threads, gifts } = useDonor();
-  const notices = useNoticeState();
+  const { threads, gifts, posts, id, requests } = useDonor();
+  const notices = useNoticeState(id);
   return (
     <Tab.Navigator
       tabBar={RoleTabBar}
@@ -40,22 +45,33 @@ export function DonorTabs({
           <Notifications
             {...notices}
             items={[
+              ...posts.map((p) => ({
+                id: p.id + '-' + p.updated,
+                title: p.title,
+                body: announcementPreview(p.body).text,
+                open: () => openPost(p.id),
+              })),
               ...threads
                 .filter((t) => t.unread)
                 .map((t) => ({
-                  id: t.id,
+                  id: t.id + t.messages.length,
                   title: t.name,
                   body: 'New message',
                   open: () => navigation.navigate('Messages'),
                 })),
               ...gifts.map((g) => ({
-                id: g.id,
-                title: 'Pledge recorded',
+                id: g.id + ':' + g.revision,
+                title:
+                  g.state === 'Pending'
+                    ? g.revision
+                      ? 'Pledge updated'
+                      : 'Pledge recorded'
+                    : g.state,
                 body: g.id,
                 open: () => navigation.navigate('History'),
               })),
               {
-                id: 'requests',
+                id: 'requests' + requests.map((r) => r.id).join(','),
                 title: 'Current requests',
                 body: 'See the latest needs from the Home.',
                 open: () => navigation.navigate('Request'),
@@ -72,13 +88,14 @@ export function DonorTabs({
     >
       <Tab.Screen
         name="Home"
-        component={HomeScreen}
         options={{
           tabBarIcon: ({ size, color }) => (
             <HomeIcon size={size} color={color} strokeWidth={1.8} />
           ),
         }}
-      />
+      >
+        {() => <HomeScreen open={openPost} all={allPosts} />}
+      </Tab.Screen>
       <Tab.Screen
         name="Request"
         component={RequestScreen}

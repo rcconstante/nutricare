@@ -5,12 +5,11 @@ import { Inbox } from '../../messages/Inbox';
 import { useStaff } from '../StaffSession';
 export function MessageScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<StackRoutes>>();
-  const { threads, read } = useStaff();
+  const { threads } = useStaff();
   return (
     <Inbox
       threads={threads}
       open={(id) => {
-        read(id);
         navigation.navigate('StaffChat', { id });
       }}
       subtitle="Conversations with registered donors"

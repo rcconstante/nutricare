@@ -1,3 +1,4 @@
+import { LatestAnnouncements } from '../components/Announcements';
 import {
   ImageBackground,
   ScrollView,
@@ -42,7 +43,13 @@ function Unit({
     </View>
   );
 }
-export function HomeScreen() {
+export function HomeScreen({
+  open,
+  all,
+}: {
+  open: (id: string) => void;
+  all: () => void;
+}) {
   return (
     <ScrollView style={s.page} contentContainerStyle={s.content}>
       <ImageBackground
@@ -56,6 +63,7 @@ export function HomeScreen() {
           </Text>
         </View>
       </ImageBackground>
+      <LatestAnnouncements open={open} all={all} />
       <View style={s.card}>
         {values.map(({ title, Icon, body }, index) => (
           <View key={title} style={[s.row, index === 1 && s.line]}>

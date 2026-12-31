@@ -5,8 +5,6 @@ import {
   parseValue,
   requests,
   remaining,
-  appendMessage,
-  seedThreads,
   pesos,
 } from '../src/features/donor/model.ts';
 
@@ -28,18 +26,6 @@ test('simulated payments use integer centavos', () => {
   for (const v of ['-1', '0', '0.001', '0.00', '1e2', '1x', ''])
     assert.equal(parseValue(v, true, 50), 0);
 });
-test('sending only updates the recipient thread and puts it first', () => {
-  const inbox = seedThreads(100000);
-  assert.equal(appendMessage(inbox, 'sister', '   ', 123), inbox);
-  assert.equal(appendMessage(inbox, 'unknown', 'Hello', 123), inbox);
-  const next = appendMessage(inbox, 'sister', ' Hello ', 123);
-  assert.equal(next[0].id, 'sister');
-  assert.equal(next[0].messages.at(-1).body, 'Hello');
-  assert.equal(next[1], inbox[0]);
-  assert.equal(inbox[1].messages.length, 1);
-  assert.equal(seedThreads(100000)[1].messages.length, 1);
-});
-
 test('numeric input groups pesos and rejects invalid pasted data', () => {
   assert.equal(formatEntry('1000', true), '1,000');
   assert.equal(formatEntry('1,0000', true), '10,000');

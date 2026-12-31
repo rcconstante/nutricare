@@ -1,67 +1,50 @@
-import { createContext, useState, useContext, type ReactNode } from 'react';
-import { requests, appendMessage, type Thread, pesos } from '../donor/model';
-import { seedChildren, attention, type Support, type Supply } from './model';
-function seedInbox(): Thread[] {
-  const now = Date.now();
-  return [
-    ['Maria Santos', 'MS', 'When can I drop off the formula?'],
-    ['Carlo Reyes', 'CR', 'Could you confirm my donation?'],
-    ['Jane Cruz', 'JC', 'Thank you for the update.'],
-  ].map(([name, initials, body], i) => ({
-    id: initials,
-    initials,
-    name,
-    role: 'Registered donor',
-    unread: i < 2,
-    messages: [{ id: 'first', mine: false, body, at: now - 600000 * (i + 1) }],
-  }));
-}
-const recent: Support[] = [
-  {
-    id: 'NC-0081',
-    donor: 'Maria Santos',
-    item: requests[0].name,
-    details: pesos(250000) + ' · GCash',
-    state: 'Verified',
-    money: true,
-  },
-  {
-    id: 'NC-0080',
-    donor: 'Carlo Reyes',
-    item: requests[1].name,
-    details: pesos(100000) + ' · Maya',
-    state: 'Pending',
-    money: true,
-  },
-  {
-    id: 'NC-0079',
-    donor: 'Jane Cruz',
-    item: requests[2].name,
-    details: '12 packs',
-    state: 'Pending',
-    money: false,
-  },
-];
+import { reviewDonation } from '../../data/workflow';
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  type ReactNode,
+} from 'react';
+import { useData } from '../../data/Data';
+import { pesos } from '../donor/model';
+import { attention, isoDate, type Support } from './model';
 function useWorkspace() {
-  const [children, setChildren] = useState(() => seedChildren(new Date()));
-  const [selected, select] = useState('NC-014');
-  const [supplies, setSupplies] = useState<Supply[]>(() =>
-    requests.map((x) => ({
-      ...x,
-      status: x.partial ? 'Partially fulfilled' : 'Open',
-    })),
-  );
-  const [support, setSupport] = useState(recent);
-  const [threads, setThreads] = useState(seedInbox);
-
-  function read(id: string) {
-    setThreads((old) =>
-      old.map((t) => (t.id === id ? { ...t, unread: false } : t)),
-    );
-  }
-  function send(id: string, body: string) {
-    const at = Date.now();
-    setThreads((old) => appendMessage(old, id, body, at));
+  const {
+    children,
+    setChildren,
+    supplies,
+    setSupplies,
+    people,
+    rows,
+    setRows,
+    chats,
+    chat,
+  } = useData();
+  const [selected, select] = useState(children[0]?.id ?? '');
+  const [day, setDay] = useState(() => isoDate(new Date()));
+  useEffect(() => {
+    const t = setInterval(() => setDay(isoDate(new Date())), 30000);
+    return () => clearInterval(t);
+  }, []);
+  const support: Support[] = rows.map((r) => ({
+    id: r.id,
+    revision: r.revision,
+    requestId: r.requestId,
+    donorId: r.donorId,
+    donor: people.find((p) => p.id === r.donorId)?.fullName ?? 'Donor',
+    item: r.item,
+    state: r.state,
+    money: r.kind === 'money',
+    proofUnavailable: r.proofUnavailable,
+    proofUri: r.kind === 'money' ? r.proofUri : undefined,
+    details:
+      r.kind === 'money'
+        ? pesos(r.centavos) + ' / ' + r.method
+        : r.quantity + ' ' + r.unit,
+  }));
+  function review(id: string, state: Support['state']) {
+    return setRows((old) => reviewDonation(old, id, state));
   }
   return {
     children,
@@ -71,12 +54,11 @@ function useWorkspace() {
     supplies,
     setSupplies,
     support,
-    setSupport,
-    threads,
-    read,
-    send,
-    unread: threads.filter((t) => t.unread).length,
-    ...attention(children, supplies),
+    review,
+    threads: chats,
+    ...chat(true),
+    unread: chats.filter((t) => t.unread).length,
+    ...attention(children, supplies, new Date(day + 'T12:00:00')),
   };
 }
 const Context = createContext<ReturnType<typeof useWorkspace> | null>(null);
