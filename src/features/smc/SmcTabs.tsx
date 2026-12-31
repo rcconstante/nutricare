@@ -1,5 +1,6 @@
-import { DonationSettings } from './components/DonationSettings';
-import { View, Text, Pressable, Alert } from 'react-native';
+import { SettingsScreen } from './screens/SettingsScreen';
+import { COLORS } from '../../theme/tokens';
+import { View, Text, Pressable } from 'react-native';
 
 import {
   createNativeStackNavigator,
@@ -13,6 +14,7 @@ import { StaffSession, useStaff } from './StaffSession';
 import { staffAlerts } from './alerts';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
+  Cog6ToothIcon,
   Squares2X2Icon,
   HeartIcon,
   ClipboardDocumentListIcon,
@@ -38,8 +40,20 @@ export function SmcTabs({ onLogout }: { onLogout: () => void }) {
   return (
     <StaffSession>
       <Stack.Navigator>
-        <Stack.Screen name="Tabs" options={{ headerShown: false }}>
-          {() => <Tabs onLogout={onLogout} />}
+        <Stack.Screen
+          name="Tabs"
+          component={Tabs}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="Settings"
+          options={{
+            title: 'Settings',
+            headerBackButtonDisplayMode: 'minimal',
+            headerShadowVisible: false,
+          }}
+        >
+          {() => <SettingsScreen onLogout={onLogout} />}
         </Stack.Screen>
         <Stack.Screen
           name="StaffChat"
@@ -54,7 +68,11 @@ export function SmcTabs({ onLogout }: { onLogout: () => void }) {
     </StaffSession>
   );
 }
-export type StackRoutes = { Tabs: undefined; StaffChat: { id: string } };
+export type StackRoutes = {
+  Tabs: undefined;
+  Settings: undefined;
+  StaffChat: { id: string };
+};
 const Stack = createNativeStackNavigator<StackRoutes>();
 function StaffChat({
   route,
@@ -68,31 +86,27 @@ function StaffChat({
     />
   );
 }
-function Tabs({ onLogout }: { onLogout: () => void }) {
+function Tabs({
+  navigation: stack,
+}: NativeStackScreenProps<StackRoutes, 'Tabs'>) {
   const data = useStaff(),
     notice = useNoticeState();
   return (
     <Tab.Navigator
       tabBar={RoleTabBar}
       screenOptions={({ navigation }) => ({
-        ...headerOptions(onLogout),
+        ...headerOptions,
         headerTitle: () => <Text style={ui.heading}>SMC Staff</Text>,
         headerRight: () => (
           <View style={ui.row}>
             <Pressable
-              hitSlop={8}
               accessibilityRole="button"
-              onPress={() =>
-                Alert.alert(
-                  'Log out?',
-                  'Sign out of the staff workspace on this device?',
-                  [{ text: 'Cancel' }, { text: 'Log out', onPress: onLogout }],
-                )
-              }
+              accessibilityLabel="Settings"
+              onPress={() => stack.navigate('Settings')}
+              style={{ padding: 10 }}
             >
-              <Text style={ui.accent}>Log out</Text>
+              <Cog6ToothIcon size={24} color={COLORS.ink} />
             </Pressable>
-            <DonationSettings />
             <Notifications {...notice} items={staffAlerts(data, navigation)} />
           </View>
         ),

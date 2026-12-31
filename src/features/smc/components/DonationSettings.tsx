@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
-import { Cog6ToothIcon } from 'react-native-heroicons/outline';
+import { Alert, Text, View } from 'react-native';
+import { WalletIcon } from 'react-native-heroicons/outline';
+import { Row } from '../../../components/Settings';
 import { Sheet } from '../../../components/Sheet';
 import { ui as s } from '../../../theme/ui';
 import { COLORS } from '../../../theme/tokens';
@@ -20,15 +21,12 @@ export function DonationSettings() {
   const close = () => show(false);
   return (
     <>
-      <Pressable
-        accessibilityLabel="Donation settings"
-        accessibilityRole="button"
-        hitSlop={6}
-        onPress={() => show(true)}
-        style={{ padding: 6 }}
-      >
-        <Cog6ToothIcon size={24} color={COLORS.ink} />
-      </Pressable>
+      <Row
+        title="Donation accounts"
+        Icon={WalletIcon}
+        action={() => show(true)}
+        last
+      />
       {visible && (
         <Sheet title="Donation accounts" close={close}>
           <Text style={s.body}>

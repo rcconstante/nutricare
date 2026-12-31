@@ -4,29 +4,14 @@ import type {
   BottomTabNavigationOptions,
 } from '@react-navigation/bottom-tabs';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { ArrowRightOnRectangleIcon } from 'react-native-heroicons/outline';
 import { COLORS, font } from '../theme/tokens';
 
-export function headerOptions(
-  onLogout: () => void,
-): BottomTabNavigationOptions {
-  return {
-    headerShadowVisible: false,
-    headerTitleAlign: 'left',
-    headerTitleStyle: { ...font('bold'), fontSize: 24, color: COLORS.ink },
-    headerStyle: { backgroundColor: COLORS.surfaceMuted },
-    headerRight: () => (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Log out"
-        onPress={onLogout}
-        style={styles.logout}
-      >
-        <ArrowRightOnRectangleIcon size={23} color={COLORS.inkMuted} />
-      </Pressable>
-    ),
-  };
-}
+export const headerOptions: BottomTabNavigationOptions = {
+  headerShadowVisible: false,
+  headerTitleAlign: 'left',
+  headerTitleStyle: { ...font('bold'), fontSize: 24, color: COLORS.ink },
+  headerStyle: { backgroundColor: COLORS.surfaceMuted },
+};
 
 export function RoleTabBar({
   state,
@@ -162,11 +147,4 @@ const styles = StyleSheet.create({
   },
 
   pressed: { opacity: 0.65 },
-  logout: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 4,
-  },
 });
