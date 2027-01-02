@@ -36,6 +36,8 @@ function useWorkspace() {
     item: r.item,
     state: r.state,
     money: r.kind === 'money',
+    wallet: r.kind === 'money' && r.method !== 'Bank transfer',
+    recipient: r.kind === 'money' ? r.recipient : undefined,
     proofUnavailable: r.proofUnavailable,
     proofUri: r.kind === 'money' ? r.proofUri : undefined,
     details:

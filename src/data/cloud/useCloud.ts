@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState } from 'react-native';
 import type { Person, Submission } from '../workflow';
 import { client, disconnect, write } from './client';
-import { PrivateImages, upload } from './images';
+import { PrivateImages, upload, removeUnusedImages } from './images';
+import { createReadQueue, watchMessages } from './messages';
 import { load, type Workspace } from './snapshot';
 
 type ListChange<T> = (items: T[]) => T[];
@@ -71,30 +72,69 @@ export function useCloud() {
   );
   const id = session?.id,
     role = session?.role;
+  const queue = useRef<ReturnType<typeof createReadQueue> | null>(null);
+  const syncNow = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!id || !role) return;
-    let fetching = false;
-    async function poll() {
-      if (
-        !id ||
-        !role ||
-        fetching ||
-        busy.current ||
-        AppState.currentState !== 'active'
-      )
+    const db = client();
+    let disposed = false,
+      fetching = false,
+      queued = false;
+    let unsubscribe: (() => void) | undefined;
+    let cleanupAt = 0;
+    const reads = createReadQueue(async (key, message) => {
+      if (!disposed && db === client())
+        await write('read', key, { id: message });
+    });
+    queue.current = reads;
+    const active = () =>
+      !disposed && db === client() && AppState.currentState === 'active';
+    const poll = async () => {
+      if (!active()) return;
+      if (fetching || busy.current) {
+        queued = true;
         return;
+      }
       fetching = true;
+      queued = false;
       try {
+        await reads.flush();
+        if (!active() || busy.current) return;
         await refresh(id, role);
+        if (role === 'donor' && active() && Date.now() >= cleanupAt) {
+          cleanupAt = Date.now() + 3600000;
+          void removeUnusedImages(db, id).then((ok) => {
+            if (!ok) cleanupAt = Date.now() + 60000;
+          });
+        }
       } finally {
         fetching = false;
+        if (queued && active() && !busy.current) void poll();
       }
-    }
+    };
+    syncNow.current = poll;
+    const connect = () => {
+      if (!active() || unsubscribe) return;
+      unsubscribe = watchMessages(db, id, role, poll);
+    };
+    connect();
+    // Reconcile other data and catch missed broadcasts or failed read receipts.
     const timer = setInterval(poll, 6000);
     const listener = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void poll();
+      if (state === 'active') {
+        connect();
+        void poll();
+      } else {
+        unsubscribe?.();
+        unsubscribe = undefined;
+      }
     });
     return () => {
+      disposed = true;
+      syncNow.current = null;
+      queue.current = null;
+      reads.clear();
+      unsubscribe?.();
       clearInterval(timer);
       listener.remove();
     };
@@ -215,13 +255,10 @@ export function useCloud() {
         save(() => write('send', key, { body })),
       read: (key: string) => {
         const thread = state.chats.find((t) => t.id === key);
-        if (thread?.unread && owner === client())
-          void write('read', key, { id: thread.messages.at(-1)?.id })
-            .then(() => {
-              if (session && owner === client() && !busy.current)
-                void refresh(session.id, session.role);
-            })
-            .catch(() => {});
+        const last = thread?.messages.at(-1);
+        if (!thread?.unread || !last || owner !== client()) return;
+        queue.current?.mark(key, last.id);
+        syncNow.current?.();
       },
     };
   }

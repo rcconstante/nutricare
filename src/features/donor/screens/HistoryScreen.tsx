@@ -1,3 +1,4 @@
+import { PledgeRecipient } from '../../../components/PledgeRecipient';
 import { Proof } from '../components/Proof';
 import { ScrollView, View, Text } from 'react-native';
 import {
@@ -45,6 +46,9 @@ export function HistoryScreen() {
               <Text selectable style={s.small}>
                 Reference - {gift.id}
               </Text>
+            )}
+            {gift.kind === 'money' && gift.method !== 'Bank transfer' && (
+              <PledgeRecipient recipient={gift.recipient} />
             )}
             {gift.proofUnavailable && (
               <Text style={s.body}>

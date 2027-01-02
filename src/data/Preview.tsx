@@ -58,6 +58,7 @@ function seed(): Submission[] {
           kind: 'money',
           centavos: i ? 100000 : 250000,
           method: i ? 'Maya' : 'GCash',
+          recipient: { name: 'Example Foundation', number: '09000000000' },
         }),
   }));
 }

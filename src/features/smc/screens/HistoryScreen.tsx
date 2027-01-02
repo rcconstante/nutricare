@@ -1,3 +1,4 @@
+import { PledgeRecipient } from '../../../components/PledgeRecipient';
 import { useState } from 'react';
 import { Image, ScrollView, Text, Alert } from 'react-native';
 import { Sheet } from '../../../components/Sheet';
@@ -59,6 +60,7 @@ export function HistoryScreen() {
             {item.details} · {item.id}
           </Text>
           <Text style={s.accent}>{item.state}</Text>
+          {item.wallet && <PledgeRecipient recipient={item.recipient} />}
           {item.proofUnavailable && (
             <Text style={s.body}>
               The attached receipt is temporarily unavailable. Wait for it to

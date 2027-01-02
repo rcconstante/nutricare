@@ -57,3 +57,33 @@ export class PrivateImages {
     return path ? this.cache.get(path)?.url : undefined;
   }
 }
+
+/** Deletion is rechecked by Storage RLS. No credentials or paths are logged. */
+export async function removeUnusedImages(
+  db: ReturnType<typeof client>,
+  owner: string,
+) {
+  try {
+    const { data, error } = await db.rpc('nc_unused_images');
+    if (error || !Array.isArray(data) || db !== client()) return false;
+    const paths: string[] = data.map((row) => row.path);
+    if (!paths.length) return true;
+    if (
+      paths.length > 50 ||
+      paths.some(
+        (path) =>
+          typeof path !== 'string' ||
+          !path.startsWith(owner + '/') ||
+          !/^(proof|photo)\/[a-f0-9-]+\.(jpg|png|webp)$/.test(
+            path.slice(owner.length + 1),
+          ),
+      )
+    )
+      return false;
+    const result = await db.storage.from('nc-private').remove(paths);
+    return !result.error;
+  } catch {
+    // A later sync can retry without blocking login or message delivery.
+    return false;
+  }
+}

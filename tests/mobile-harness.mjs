@@ -45,7 +45,8 @@ export async function mobile(db, as, donor, staff) {
     'sb_publishable_fake_local_only';
   let app,
     store,
-    storageDown = false;
+    storageDown = false,
+    removed = [];
   try {
     const { useCloud } = await import('../src/data/cloud/useCloud.ts');
     globalThis.fetch = async (url, opts) => {
@@ -62,6 +63,22 @@ export async function mobile(db, as, donor, staff) {
         });
       }
       const params = JSON.parse(opts.body ?? '{}');
+      if (path === '/rest/v1/rpc/nc_unused_images') {
+        return Response.json(
+          (await db.query('select * from nc_unused_images()')).rows,
+        );
+      }
+      if (
+        path === '/storage/v1/object/nc-private' &&
+        opts.method === 'DELETE'
+      ) {
+        const result = await db.query(
+          "delete from storage.objects where bucket_id='nc-private' and name=any($1::text[]) returning name",
+          [params.prefixes],
+        );
+        removed.push(...result.rows.map((row) => row.name));
+        return Response.json(result.rows);
+      }
       if (path === '/rest/v1/rpc/nc_load') {
         const snapshot = (await db.query('select nc_load() as result')).rows[0]
           .result;
@@ -150,6 +167,18 @@ export async function mobile(db, as, donor, staff) {
     assert.equal(store.people.length, 1);
     assert.equal(store.posts[0].id, 'new');
     await tProfile();
+    const { removeUnusedImages } = await import('../src/data/cloud/images.ts');
+    const { client } = await import('../src/data/cloud/client.ts');
+    const orphan = donor + '/photo/9999.jpg';
+    await db.exec('reset role');
+    await db.query(
+      "insert into storage.objects values('nc-private',$1,now()-interval '2 days')",
+      [orphan],
+    );
+    await as(donor);
+    assert.equal(await removeUnusedImages(client(), donor), true);
+    assert.deepEqual(removed, [orphan]);
+
     async function tProfile() {
       assert.equal(
         await run(() =>

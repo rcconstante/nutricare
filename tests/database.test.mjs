@@ -1,7 +1,7 @@
 import { mobile } from './mobile-harness.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 
 test('Supabase migration, grants, roles and cross-account workflows', async (t) => {
@@ -16,20 +16,26 @@ test('Supabase migration, grants, roles and cross-account workflows', async (t) 
  create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb);
  create function auth.uid() returns uuid language sql as $$ select current_setting('test.uid')::uuid $$;
  create table storage.buckets(id text,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
- create table storage.objects(bucket_id text,name text);
+ create table storage.objects(bucket_id text,name text,created_at timestamptz default now());
+ create schema realtime;
+ create table realtime.messages(extension text);
+ create function realtime.topic() returns text language sql as $$ select current_setting('test.topic',true) $$;
+ create table realtime.sent(payload jsonb,event text,topic text,private boolean);
+ create function realtime.send(jsonb,text,text,boolean) returns void language sql as $$ insert into realtime.sent values($1,$2,$3,$4) $$;
+ alter table realtime.messages enable row level security;
+ insert into realtime.messages values('broadcast');
+ grant usage on schema realtime to authenticated;
+ grant select on realtime.messages to authenticated;
  alter table storage.objects enable row level security;
  grant usage on schema auth,storage to authenticated;
- grant select,insert on storage.objects to authenticated;
+ grant select,insert,delete on storage.objects to authenticated;
 `);
-  await db.exec(
-    readFileSync(
-      new URL(
-        '../supabase/migrations/202612310001_nutricare.sql',
-        import.meta.url,
-      ),
-      'utf8',
-    ),
-  );
+  const dir = new URL('../supabase/migrations/', import.meta.url);
+  for (const file of readdirSync(dir)
+    .filter((name) => name.endsWith('.sql'))
+    .sort()) {
+    await db.exec(readFileSync(new URL(file, dir), 'utf8'));
+  }
   const as = async (id) =>
     db.exec("set role authenticated;set test.uid='" + id + "'");
   const load = async () =>
@@ -296,6 +302,96 @@ test('Supabase migration, grants, roles and cross-account workflows', async (t) 
       await assert.rejects(write('care', child.id, visit, visit));
       await db.exec(
         "reset role; update nc.accounts set staff=true where id='" + s + "'",
+      );
+    },
+  );
+  await t.test(
+    'wallet history survives recipient edits and removal for both roles',
+    async () => {
+      const original = { name: 'Test', number: '09123456789' };
+      await as(s);
+      await write('wallet', 'GCash', replacement, original);
+      await write('wallet', 'GCash', null, replacement);
+      for (const id of [s, a]) {
+        await as(id);
+        const row = (await load()).rows.find((r) => r.id === 'NC-00000002');
+        assert.deepEqual(row.recipient, original);
+      }
+      await as(s);
+      await write('wallet', 'GCash', original);
+    },
+  );
+  await t.test(
+    'private message notifications carry no content and personal channels are isolated',
+    async () => {
+      await db.exec('reset role');
+      const sent = (await db.query('select * from realtime.sent')).rows;
+      assert.equal(sent.length, 4);
+      for (const event of sent) {
+        assert.deepEqual(event.payload, {});
+        assert.equal(event.private, true);
+        assert.equal(event.event, 'refresh');
+        assert.ok(['nc:staff', 'nc:donor:' + a].includes(event.topic));
+      }
+      for (const [id, topic, allowed] of [
+        [a, 'nc:staff', false],
+        [b, 'nc:donor:' + a, false],
+        [a, 'nc:donor:' + a, true],
+        [s, 'nc:staff', true],
+      ]) {
+        await as(id);
+        await db.query("select set_config('test.topic',$1,false)", [topic]);
+        assert.equal(
+          (await db.query('select * from realtime.messages')).rows.length,
+          Number(allowed),
+        );
+      }
+    },
+  );
+  await t.test(
+    'cleanup is donor-scoped and protects recent files and attached images',
+    async () => {
+      const old = a + '/photo/abcd.jpg',
+        fresh = a + '/proof/1234.png';
+      const attached = a + '/photo/0123.jpg';
+      await as(a);
+      for (const path of [old, fresh, attached])
+        await db.query(
+          "insert into storage.objects(bucket_id,name) values('nc-private',$1)",
+          [path],
+        );
+      await write('profile', a, {
+        fullName: 'Donor',
+        phone: '',
+        photo: attached,
+      });
+      await db.exec('reset role');
+      await db.query(
+        "update storage.objects set created_at=now()-interval '25 hours' where name<>$1",
+        [fresh],
+      );
+      const list = async () =>
+        (await db.query('select path from nc_unused_images()')).rows;
+      const remove = async () =>
+        (await db.query('delete from storage.objects returning name')).rows;
+      for (const id of [b, s]) {
+        await as(id);
+        assert.deepEqual(await list(), []);
+        assert.deepEqual(await remove(), []);
+      }
+      await as(a);
+      assert.deepEqual(await list(), [{ path: old }]);
+      await assert.rejects(
+        write('profile', a, { fullName: 'Donor', phone: '', photo: old }),
+      );
+      assert.deepEqual(await remove(), [{ name: old }]);
+      await write('profile', a, { fullName: 'Donor', phone: '', photo: null });
+      assert.deepEqual(await remove(), [{ name: attached }]);
+      assert.deepEqual(
+        (
+          await db.query('select name from storage.objects order by name')
+        ).rows.map((r) => r.name),
+        [fresh, proof],
       );
     },
   );

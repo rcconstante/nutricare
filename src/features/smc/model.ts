@@ -118,6 +118,8 @@ export type Support = {
   details: string;
   state: 'Verified' | 'Pending' | 'Received' | 'Needs review';
   money: boolean;
+  wallet?: boolean;
+  recipient?: { name: string; number: string };
 };
 export function attention(
   children: Child[],
