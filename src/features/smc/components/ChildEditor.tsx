@@ -1,3 +1,4 @@
+import { MetricField } from './MetricField';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Sheet } from '../../../components/Sheet';
@@ -84,24 +85,9 @@ export function ChildEditor({
         maxLength={5}
         autoCapitalize="characters"
       />
-      <Input
-        label="Age (years)"
-        value={age}
-        onChangeText={setAge}
-        keyboardType="number-pad"
-      />
-      <Input
-        label="Height (cm)"
-        value={height}
-        onChangeText={setHeight}
-        keyboardType="decimal-pad"
-      />
-      <Input
-        label="Weight (kg)"
-        value={weight}
-        onChangeText={setWeight}
-        keyboardType="decimal-pad"
-      />
+      <MetricField metric="age" value={age} change={setAge} />
+      <MetricField metric="height" value={height} change={setHeight} />
+      <MetricField metric="weight" value={weight} change={setWeight} />
       <Input
         label="Known allergies"
         value={allergies}

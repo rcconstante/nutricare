@@ -39,6 +39,6 @@ The shared workflow helpers live in src/data/workflow.ts. The development previe
 
 ## Web-managed Terms and Conditions
 
-From version 1.0.3, each Terms link opens a native popup. The app reads https://nutricare-playground.vercel.app/terms.json without account credentials. The same document is available at https://nutricare-playground.vercel.app/terms. The popup offers retry and a browser link on connection failure. Privacy Policy content remains local.
+Version 1.0.4 loads both the onboarding privacy summary and the full Privacy Policy from https://nutricare-playground.vercel.app/privacy.json. Terms use https://nutricare-playground.vercel.app/terms.json. Both documents open in native popups with retry and a browser fallback. These requests omit account credentials. A new donor needs a connection to load the summary before accepting.
 
 Edit public/terms.json in the playground repository and deploy the website. Keep the URL and schema stable. The popup reloads on each open, while older apps retain their original bundled text. The current enrollment records an acceptance timestamp only. It does not track a document version or prompt existing users to accept a revision. Preserve dated versions in Git and review material changes with the operator before publication.

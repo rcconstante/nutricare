@@ -1,3 +1,4 @@
+import { usePolicy } from '../features/auth/usePolicy';
 import { client } from '../data/cloud/client';
 import { useData } from '../data/Data';
 import { useState } from 'react';
@@ -33,7 +34,11 @@ export function VerificationScreen({
   const [busy, setBusy] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const policy = usePolicyLink();
-  const valid = verified ? accepted : acceptsLocalCode(code);
+  const { document: notice, reload } = usePolicy(
+    verified ? 'Privacy Policy' : undefined,
+  );
+  const ready = !!notice && notice !== 'error';
+  const valid = verified ? ready && accepted : acceptsLocalCode(code);
   async function proceed() {
     if (data.cloud) {
       if (busy || !valid) return;
@@ -91,20 +96,31 @@ export function VerificationScreen({
       {verified ? (
         <>
           <Text style={s.title}>Your privacy matters</Text>
-          <Text style={s.body}>
-            NutriCare uses your name, email and mobile number for your account.
-            Your donation records and messages help coordinate support for the
-            Children’s Home.
-          </Text>
-          <Text style={s.body}>
-            {data.cloud
-              ? 'Supabase verifies your account. Authorized staff can review donor contacts, submissions and payment proof.'
-              : 'Use fictional details only in this local preview.'}
-          </Text>
-          <Text style={[s.body, s.tint]}>
-            Children’s health information is confidential. Only authorized
-            personnel may handle it. Never include it in donations or messages.
-          </Text>
+          {!notice ? (
+            <Text style={s.body}>Loading privacy notice...</Text>
+          ) : notice === 'error' ? (
+            <View style={s.tint}>
+              <Text accessibilityRole="alert" style={s.body}>
+                Could not load the privacy notice. Check your connection.
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={reload}
+                style={{ paddingVertical: 14 }}
+              >
+                <Text style={s.accent}>Try again</Text>
+              </Pressable>
+            </View>
+          ) : (
+            notice.summary?.map((paragraph, i) => (
+              <Text
+                key={i}
+                style={[s.body, i === notice.summary!.length - 1 && s.tint]}
+              >
+                {paragraph}
+              </Text>
+            ))
+          )}
           <Text
             accessibilityRole="link"
             onPress={() => policy('Privacy Policy')}
@@ -121,7 +137,8 @@ export function VerificationScreen({
           </Text>
           <Pressable
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: accepted }}
+            disabled={!ready}
+            accessibilityState={{ checked: accepted, disabled: !ready }}
             onPress={() => setAccepted(!accepted)}
             style={s.row}
           >

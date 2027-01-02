@@ -1,3 +1,4 @@
+import { MetricField } from './MetricField';
 import { useState } from 'react';
 import { Text } from 'react-native';
 import { Sheet } from '../../../components/Sheet';
@@ -63,18 +64,12 @@ export function CareEditor({
       return;
     close();
   }
-  function field(
-    key: 'height' | 'weight' | 'medicine' | 'allergies' | 'last' | 'next',
-    label: string,
-  ) {
+  function field(key: 'allergies' | 'last' | 'next', label: string) {
     return (
       <Input
         label={label}
         value={draft[key]}
         onChangeText={(v) => setDraft({ ...draft, [key]: v })}
-        keyboardType={
-          key === 'height' || key === 'weight' ? 'decimal-pad' : 'default'
-        }
       />
     );
   }
@@ -91,8 +86,14 @@ export function CareEditor({
           {field('next', 'Next check-up (YYYY-MM-DD)')}
         </>
       )}
-      {field('height', 'Height (cm)')}
-      {field('weight', 'Weight (kg)')}
+      {(['height', 'weight'] as const).map((key) => (
+        <MetricField
+          key={key}
+          metric={key}
+          value={draft[key]}
+          change={(v) => setDraft((old) => ({ ...old, [key]: v }))}
+        />
+      ))}
       {field('allergies', 'Known allergies')}
       {check && draft.last < child.last && (
         <Text style={s.accent}>

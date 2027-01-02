@@ -33,20 +33,11 @@ export type Routes = {
 };
 const Stack = createNativeStackNavigator<Routes>();
 type Props<T extends keyof Routes> = NativeStackScreenProps<Routes, T>;
-function legalOptions({ route }: Props<'Legal'>): NativeStackNavigationOptions {
-  if (route.params.policy === 'Terms and Conditions')
-    return {
-      headerShown: false,
-      presentation: 'transparentModal',
-      animation: 'fade',
-    };
-  return {
-    headerShown: true,
-    title: route.params.policy,
-    headerBackButtonDisplayMode: 'minimal',
-    headerShadowVisible: false,
-  };
-}
+const legalOptions: NativeStackNavigationOptions = {
+  headerShown: false,
+  presentation: 'transparentModal',
+  animation: 'fade',
+};
 function Welcome({ navigation }: Props<'Welcome'>) {
   return (
     <WelcomeScreen

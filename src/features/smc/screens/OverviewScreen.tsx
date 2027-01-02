@@ -6,6 +6,8 @@ import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import {
   HeartIcon,
+  CheckCircleIcon,
+  GiftIcon,
   ChevronRightIcon,
   ExclamationTriangleIcon,
   ChatBubbleLeftRightIcon,
@@ -19,6 +21,34 @@ import { staffAlerts } from '../alerts';
 import { useStaff } from '../StaffSession';
 import { SupportRow } from '../components/SupportRow';
 
+function EmptyUpdate({ support = false }: { support?: boolean }) {
+  const Icon = support ? GiftIcon : CheckCircleIcon;
+  return (
+    <View style={[s.card, s.row, { padding: 14 }]}>
+      <View
+        style={[
+          s.icon,
+          {
+            borderRadius: 22,
+            backgroundColor: support ? '#EDF4FF' : '#E4F7F0',
+          },
+        ]}
+      >
+        <Icon size={24} color={support ? c.primary : '#167455'} />
+      </View>
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={[s.heading, { fontSize: 15 }]}>
+          {support ? 'No donations yet' : 'No priority updates'}
+        </Text>
+        <Text style={s.small}>
+          {support
+            ? 'New pledges and donations will appear here.'
+            : 'Nothing needs your attention right now.'}
+        </Text>
+      </View>
+    </View>
+  );
+}
 function Greeting() {
   const data = useData();
   const [now, tick] = useState(() => new Date());
@@ -107,7 +137,7 @@ export function OverviewScreen() {
           </Pressable>
         )}
       </View>
-      {!notices.length && <Text style={s.body}>No outstanding updates.</Text>}
+      {!notices.length && <EmptyUpdate />}
       {notices.slice(0, all ? undefined : 3).map((row) => {
         const Icon = row.id.startsWith('inbox')
           ? ChatBubbleLeftRightIcon
@@ -145,11 +175,13 @@ export function OverviewScreen() {
       })}
       <View style={styles.heading}>
         <Text style={s.heading}>Recent support</Text>
-        <Pressable hitSlop={10} onPress={history}>
-          <Text style={s.accent}>View all</Text>
-        </Pressable>
+        {data.support.length > 0 && (
+          <Pressable hitSlop={10} onPress={history}>
+            <Text style={s.accent}>View all</Text>
+          </Pressable>
+        )}
       </View>
-      {!data.support.length && <Text style={s.body}>No donations yet.</Text>}
+      {!data.support.length && <EmptyUpdate support />}
       {data.support.slice(0, 2).map((row) => (
         <SupportRow key={row.id} item={row} onPress={history} />
       ))}

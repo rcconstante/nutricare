@@ -1,7 +1,7 @@
 import { ChildEditor, Medicines } from '../components/ChildEditor';
 import { useState } from 'react';
 import { ScrollView, Text, View, Pressable } from 'react-native';
-import { LockClosedIcon } from 'react-native-heroicons/outline';
+import { PlusIcon } from 'react-native-heroicons/outline';
 import { ui as s } from '../../../theme/ui';
 import { COLORS as c } from '../../../theme/tokens';
 import { useStaff } from '../StaffSession';
@@ -31,15 +31,27 @@ export function HealthScreen() {
   return (
     <ScrollView style={s.page} contentContainerStyle={s.content}>
       <View style={s.row}>
-        <View style={{ flex: 1, gap: 6 }}>
-          <Text style={s.accent}>AUTHORIZED PERSONNEL ONLY</Text>
-          <Text style={s.title}>Health records</Text>
-        </View>
-        <LockClosedIcon size={22} color={c.primary} />
+        <Text style={[s.title, { flex: 1, fontSize: 23 }]}>Health records</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add child"
+          onPress={() => open('new')}
+          style={({ pressed }) => [
+            s.row,
+            {
+              minHeight: 46,
+              paddingHorizontal: 16,
+              borderRadius: 28,
+              gap: 5,
+              backgroundColor: c.primary,
+              opacity: pressed ? 0.75 : 1,
+            },
+          ]}
+        >
+          <PlusIcon size={18} strokeWidth={2.4} color="white" />
+          <Text style={[s.white, { fontSize: 14 }]}>Add child</Text>
+        </Pressable>
       </View>
-      <Pressable accessibilityRole="button" onPress={() => open('new')}>
-        <Text style={s.accent}>+ Add child</Text>
-      </Pressable>
       {!child ? (
         <Text style={s.body}>Add a child to start recording care.</Text>
       ) : (
@@ -54,18 +66,18 @@ export function HealthScreen() {
                 key={x.id}
                 onPress={() => select(x.id)}
                 accessibilityRole="button"
-                accessibilityState={{ selected: x.id === selected }}
+                accessibilityState={{ selected: x.id === child.id }}
                 style={[
                   s.row,
                   s.tint,
                   {
                     borderRadius: 25,
-                    backgroundColor: x.id === selected ? c.primary : '#EEF4FF',
+                    backgroundColor: x.id === child.id ? c.primary : '#EEF4FF',
                   },
                 ]}
               >
                 <Text
-                  style={[s.accent, x.id === selected && { color: 'white' }]}
+                  style={[s.accent, x.id === child.id && { color: 'white' }]}
                 >
                   {x.initials} · {x.id}
                 </Text>
@@ -77,7 +89,7 @@ export function HealthScreen() {
               <View style={{ flex: 1, gap: 5 }}>
                 <Text style={s.heading}>Child {child.id}</Text>
                 <Text style={s.small}>
-                  {child.age} years ·{' '}
+                  {child.age} {child.age === 1 ? 'year' : 'years'} ·{' '}
                   {child.entries.length
                     ? 'Updated ' +
                       new Date(child.entries[0].time).toLocaleString('en-PH')
