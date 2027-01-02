@@ -2,13 +2,11 @@
 export const demoAccounts = [
   {
     role: 'smc',
-    label: 'SMC staff',
     email: 'smc@example.com',
     password: 'Preview123',
   },
   {
     role: 'donor',
-    label: 'Registered donor',
     email: 'donor@example.com',
     password: 'Preview123',
   },

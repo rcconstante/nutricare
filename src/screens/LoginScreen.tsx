@@ -4,7 +4,6 @@ import { usePolicyLink } from './LegalScreen';
 import { useRef, useState } from 'react';
 import {
   Image,
-  Keyboard,
   Pressable,
   StyleSheet,
   Text,
@@ -31,18 +30,8 @@ import {
 import { FieldError, ShakeableField } from '../components/common/FieldError';
 import { useFormFocus } from '../components/common/useFormFocus';
 
-import {
-  demoAccounts,
-  matchDemo,
-  type DemoRole,
-} from '../features/auth/demoAccounts';
-
 type LoginScreenProps = {
-  onContinue: (
-    role: DemoRole,
-    email: string,
-    password: string,
-  ) => Promise<void>;
+  onContinue: (email: string, password: string) => Promise<void>;
   onBack: () => void;
   onSwitchToCreateAccount: () => void;
 };
@@ -64,24 +53,6 @@ export function LoginScreen({
   const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
   const formOffsetYRef = useRef(0);
   const loginForm = useFormFocus<'email' | 'password'>();
-  const selected = data.cloud
-    ? undefined
-    : matchDemo(email, password)?.role === 'smc'
-      ? demoAccounts[0]
-      : data.matches(email, password)
-        ? demoAccounts[1]
-        : undefined;
-  function autofill(account: (typeof demoAccounts)[number]) {
-    Keyboard.dismiss();
-    loginForm.clearAll();
-    setShowPassword(false);
-    setEmail(
-      account.role === 'donor'
-        ? data.people.find((p) => p.id === 'MS')!.email
-        : account.email,
-    );
-    setPassword(account.password);
-  }
   const [busy, setBusy] = useState(false);
   const handleLogin = async () => {
     if (busy) return;
@@ -95,9 +66,6 @@ export function LoginScreen({
       fieldErrors.password = 'Please enter your password.';
     }
 
-    if (!data.cloud && !selected && password) {
-      fieldErrors.password = 'Email or password is incorrect.';
-    }
     if (
       loginForm.reportErrors(fieldErrors, ['email', 'password'], {
         scrollTo: (y) => scrollRef.current?.scrollTo(y),
@@ -110,12 +78,13 @@ export function LoginScreen({
     data.setRemember(rememberMe ? email.trim() : '');
     setBusy(true);
     try {
-      await onContinue(selected?.role ?? 'donor', email.trim(), password);
+      await onContinue(email.trim(), password);
     } catch {
       loginForm.reportErrors(
         {
-          password:
-            'Unable to sign in. Check your credentials, verified email and connection.',
+          password: data.cloud
+            ? 'Unable to sign in. Check your credentials, verified email and connection.'
+            : 'Email or password is incorrect.',
         },
         ['password'],
         {
@@ -176,39 +145,10 @@ export function LoginScreen({
           <View style={styles.header}>
             <Text style={styles.title}>{'Sign in to your\nAccount'}</Text>
             <Text style={styles.subtitle}>
-              {data.cloud
-                ? 'Enter your verified email and password.'
-                : 'Select your role or enter your details.'}
+              Enter your verified email and password.
             </Text>
           </View>
 
-          {!data.cloud && (
-            <View style={styles.roles}>
-              {demoAccounts.map((account) => {
-                const active = selected?.role === account.role;
-                return (
-                  <Pressable
-                    key={account.role}
-                    accessibilityRole="button"
-                    accessibilityLabel={'Autofill ' + account.label}
-                    accessibilityState={{ selected: active }}
-                    onPress={() => autofill(account)}
-                    style={({ pressed }) => [
-                      styles.role,
-                      active && styles.activeRole,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <Text
-                      style={[styles.roleLabel, active && styles.activeLabel]}
-                    >
-                      {account.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
           <View
             style={styles.form}
             onLayout={(e) => {
@@ -438,27 +378,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.inkMuted,
   },
-  roles: { flexDirection: 'row', gap: 10, marginBottom: 20 },
-  role: {
-    flex: 1,
-    minHeight: 46,
-    paddingHorizontal: 4,
-    paddingVertical: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: 'white',
-  },
-  activeRole: { borderColor: COLORS.primary, backgroundColor: '#EAF2FF' },
-  roleLabel: {
-    ...font('semiBold'),
-    fontSize: 13,
-    textAlign: 'center',
-    color: COLORS.inkMuted,
-  },
-  activeLabel: { color: COLORS.primary },
   form: {
     gap: 18,
   },

@@ -14,7 +14,7 @@ import { CreateAccountScreen } from '../screens/CreateAccountScreen';
 import { WelcomeScreen } from '../screens/WelcomeScreen';
 import { SmcTabs } from '../features/smc/SmcTabs';
 import { DonorNavigator } from '../features/donor/DonorNavigator';
-import type { DemoRole } from '../features/auth/demoAccounts';
+import { matchDemo, type DemoRole } from '../features/auth/demoAccounts';
 
 import { LegalScreen, type Policy } from '../screens/LegalScreen';
 export type Routes = {
@@ -52,10 +52,13 @@ function Login({ navigation }: Props<'Login'>) {
     <LoginScreen
       onBack={navigation.goBack}
       onSwitchToCreateAccount={() => navigation.replace('Register')}
-      onContinue={async (role, email, password) => {
+      onContinue={async (email, password) => {
         if (!data.cloud) {
+          const staff = matchDemo(email, password)?.role === 'smc';
+          if (!staff && !data.matches(email, password))
+            throw new Error('Invalid credentials');
           navigation.replace('Workspace', {
-            role,
+            role: staff ? 'smc' : 'donor',
             email,
             id: data.find(email)?.id,
           });
